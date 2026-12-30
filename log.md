@@ -5,4 +5,4 @@ Done: first whole pipeline (capture, counting, filter, fingerprints, submit, ser
 Next: record one real session and compare the timeline with what actually happened.
 Untested: real AI rating, a real submission of your own work, long recordings, suspend and resume.
 
-Same day: rating now uses an open model through Ollama (not yet run on the AI PC). `adduser` saves the config.
+Same day: rating now uses an open model through Ollama (tested on the AI PC with qwen3.6:35b-a3b on two made-up exchanges: 12 to 15 s each, 32k context). `adduser` saves the config.

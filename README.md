@@ -51,12 +51,12 @@ Environment="OLLAMA_HOST=0.0.0.0"
 Environment="OLLAMA_CONTEXT_LENGTH=16384"
 ```
 
-Ollama has no password, so do this only on a network you trust and never expose port 11434 to the internet. Then restart it and download a model, for example `ollama pull qwen3.8:27b`.
+Ollama has no password, so do this only on a network you trust and never expose port 11434 to the internet. Then restart it and download a model, for example `ollama pull qwen3.6:35b-a3b`.
 
 Start the server with the model's address:
 
 ```bash
-TRACKER_AI_URL=http://AI-PC-ADDRESS:11434 TRACKER_MODEL=qwen3.8:27b python3 server.py run
+TRACKER_AI_URL=http://AI-PC-ADDRESS:11434 TRACKER_MODEL=qwen3.6:35b-a3b python3 server.py run
 ```
 
 Without these two settings, blocks stay "unrated" and provisional.
