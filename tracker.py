@@ -45,7 +45,7 @@ def post(settings, route, payload):
         raise ValueError("Refusing to send over unencrypted HTTP to another computer.")
     request = urllib.request.Request(url, json.dumps(payload).encode(), {
         "Content-Type": "application/json", "Authorization": f"Bearer {settings['token']}"})
-    with urllib.request.urlopen(request, timeout=600) as response:
+    with urllib.request.urlopen(request, timeout=3600) as response:
         return json.load(response)
 
 
@@ -138,7 +138,10 @@ def submit(settings, args):
     print("To leave a block out, run again with --drop BLOCK_ID.")
     if input('Type "yes" to upload: ').strip() != "yes":
         sys.exit("Nothing was sent.")
-    result = post(settings, "/api/submit", payload)
+    try:
+        result = post(settings, "/api/submit", payload)
+    except urllib.error.HTTPError as error:
+        sys.exit(f"The server refused ({error.code}): {error.read().decode()}\nNothing was saved; try again.")
     with open(SUBMITTED, "a") as f:
         f.write("".join(b["id"] + "\n" for b in blocks))
     print(f"Submission {result['id']}: {result['seconds'] / 60:.1f} minutes, {result['flagged']} blocks flagged.")

@@ -8,7 +8,6 @@ import unittest
 import urllib.error
 import urllib.request
 from pathlib import Path
-from types import SimpleNamespace
 
 import core
 import logs
@@ -18,17 +17,16 @@ from pii import redact
 
 
 class FakeAI:
-    """Stands in for the Anthropic client. No real model is tested here."""
+    """Stands in for the model. No real model is tested here."""
 
     def __init__(self, verdict):
-        self.seen = []
-        answer = SimpleNamespace(type="text", text=json.dumps({"verdict": verdict, "reason": "test"}))
+        self.seen, self.verdict, self.down = [], verdict, False
 
-        def create(**request):
-            self.seen.append(request)
-            return SimpleNamespace(stop_reason="end_turn", content=[answer])
-
-        self.beta = SimpleNamespace(messages=SimpleNamespace(create=create))
+    def __call__(self, messages):
+        if self.down:
+            raise ConnectionRefusedError("model is off")
+        self.seen.append(messages)
+        return json.dumps({"verdict": self.verdict, "reason": "test"})
 
 
 def record(kind, uuid, at, text):
@@ -115,7 +113,7 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual((result["seconds"], result["flagged"]), (360, 0))
         self.assertIn("0.10", self.get("/u/sam"))
         self.assertIn("engaged", self.get("/review/1?key=rk"))
-        sent_to_ai = self.ai.seen[0]["messages"][0]["content"]
+        sent_to_ai = self.ai.seen[0][1]["content"]
         self.assertNotIn("kid@example.com", sent_to_ai)
         self.assertNotIn(b"gravity", server.DB.read_bytes())  # text is not stored
         with self.assertRaises(urllib.error.HTTPError):
@@ -130,6 +128,22 @@ class EndToEnd(unittest.TestCase):
         self.fingerprint()
         block = {**self.block, "text": {**self.block["text"], "next_prompt": "much better"}}
         self.assertEqual(self.submit(block)["flagged"], 1)
+
+    def test_model_off_saves_nothing_so_you_can_retry(self):
+        self.fingerprint()
+        self.ai.down = True
+        with self.assertRaises(urllib.error.HTTPError) as caught:
+            self.submit(self.block)
+        self.assertEqual(caught.exception.code, 503)
+        self.ai.down = False
+        self.assertEqual(self.submit(self.block)["seconds"], 360)
+
+    def test_adduser_creates_the_missing_config(self):
+        tracker.DATA, old = server.DB.parent / "missing" / "data", tracker.DATA
+        self.addCleanup(setattr, tracker, "DATA", old)
+        server.add_user("sam")
+        self.settings["token"] = tracker.config()["token"]
+        self.fingerprint()  # the saved token is accepted
 
     def test_review_needs_key_and_upload_needs_token(self):
         with self.assertRaises(urllib.error.HTTPError):

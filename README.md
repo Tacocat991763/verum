@@ -9,7 +9,7 @@ Passive time tracking for building with AI. AGPL-3.0. The name is a placeholder.
 3. A filter removes common secrets and personal details.
 4. A fingerprint (hash) of each block goes to the server straight away.
 5. `submit` shows you everything first, then uploads one project.
-6. The server has Claude rate whether your next prompt shows engagement. The AI gives a verdict, never minutes. The server does not keep the text.
+6. The server has an open model rate whether your next prompt shows engagement. The AI gives a verdict, never minutes. The server does not keep the text.
 
 ## Run it
 
@@ -19,7 +19,7 @@ Python 3, KDE Plasma on Wayland, and membership of the `input` group (to read mo
 python3 server.py adduser yourname
 ```
 
-Put the token in `~/.local/share/tracker/config.json` as `{"token": "..."}`. Do this **before** recording, or blocks get no fingerprint and count nothing.
+This saves the token in `~/.local/share/tracker/config.json`. Run it again to replace the token.
 
 ```bash
 TRACKER_REVIEW_KEY=choose-something python3 server.py run
@@ -41,11 +41,29 @@ Public totals: `http://127.0.0.1:8787/u/yourname`. Review page: `/review/1?key=.
 
 Config also takes `tool_apps` (window classes that count as project tools), `redact_words` and `server`.
 
-AI rating needs `pip install anthropic` (in a virtual environment) and `ant auth login`, or `ANTHROPIC_API_KEY`. Without it blocks stay "unrated" and provisional. `TRACKER_MODEL` picks the model.
+## AI rating with an open model
+
+On the computer with the graphics card, install [Ollama](https://ollama.com), then allow long prompts and connections from your network (`sudo systemctl edit ollama`):
+
+```ini
+[Service]
+Environment="OLLAMA_HOST=0.0.0.0"
+Environment="OLLAMA_CONTEXT_LENGTH=16384"
+```
+
+Ollama has no password, so do this only on a network you trust and never expose port 11434 to the internet. Then restart it and download a model, for example `ollama pull qwen3.8:27b`.
+
+Start the server with the model's address:
+
+```bash
+TRACKER_AI_URL=http://AI-PC-ADDRESS:11434 TRACKER_MODEL=qwen3.8:27b python3 server.py run
+```
+
+Without these two settings, blocks stay "unrated" and provisional.
 
 ## Privacy
 
-`~/.local/share/tracker` holds filtered prompts and replies, readable only by you. The filter is pattern matching and **will miss things**, such as names in sentences. Read the preview. Before anyone else uses this it needs a proper privacy notice, and the AI provider's retention and training terms need checking.
+`~/.local/share/tracker` holds filtered prompts and replies, readable only by you. The filter is pattern matching and **will miss things**, such as names in sentences. Read the preview. Before anyone else uses this it needs a proper privacy notice, and text travels unencrypted between the server and the model's computer.
 
 ## Not done yet
 

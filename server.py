@@ -16,6 +16,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 
 import core
 import rater
+import tracker
 
 DB = Path(os.environ.get("TRACKER_DB", Path(__file__).with_name("server.db")))
 MAX_BODY = 5_000_000
@@ -38,6 +39,21 @@ def database():
 
 def token_hash(token):
     return hashlib.sha256(token.encode()).hexdigest()
+
+
+def add_user(name):
+    """Create the account (or replace its token) and save the token to this computer's config."""
+    token, db = secrets.token_urlsafe(32), database()
+    with db:
+        db.execute("INSERT OR REPLACE INTO users VALUES (?,?)", (name, token_hash(token)))
+    db.close()
+    tracker.DATA.mkdir(parents=True, exist_ok=True)
+    path = tracker.DATA / "config.json"
+    saved = json.loads(path.read_text()) if path.exists() else {}
+    path.touch(mode=0o600)
+    path.chmod(0o600)
+    path.write_text(json.dumps({**saved, "token": token}, indent=2))
+    return path
 
 
 def valid_block(b):
@@ -180,6 +196,8 @@ class Handler(BaseHTTPRequestHandler):
                                (bool(payload["hidden"]), payload["id"], row[0]))
                 return self.reply(200, "{}")
             self.reply(404, '{"error": "not found"}')
+        except rater.Unavailable as error:
+            self.reply(503, json.dumps({"error": str(error)}))
         except (ValueError, KeyError, TypeError) as error:
             self.reply(400, json.dumps({"error": str(error)}))
         finally:
@@ -190,15 +208,13 @@ def main():
     if len(sys.argv) == 3 and sys.argv[1] == "adduser":
         if not re.fullmatch(r"[A-Za-z0-9_-]{1,30}", sys.argv[2]):
             sys.exit("Use letters, numbers, _ or -.")
-        token, db = secrets.token_urlsafe(32), database()
-        with db:
-            db.execute("INSERT INTO users VALUES (?,?)", (sys.argv[2], token_hash(token)))
-        print(f"Token for {sys.argv[2]} (shown once, put it in config.json): {token}")
+        path = add_user(sys.argv[2])
+        print(f"Account ready. Its token is saved in {path}")
     elif sys.argv[1:2] == ["run"]:
         Handler.client = rater.make_client()
         Handler.review_key = os.environ.get("TRACKER_REVIEW_KEY", "")
         port = int(os.environ.get("TRACKER_PORT", 8787))
-        print(f"http://127.0.0.1:{port}  AI rating: {'on, ' + rater.MODEL if Handler.client else 'off'}")
+        print(f"http://127.0.0.1:{port}  AI rating: {'on' if Handler.client else 'off (set TRACKER_AI_URL and TRACKER_MODEL)'}")
         ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()
     else:
         sys.exit(__doc__)
