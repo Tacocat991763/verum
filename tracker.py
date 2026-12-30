@@ -83,13 +83,28 @@ def all_blocks(settings, days):
 
 
 def write_timeline(settings, days):
-    rows, spans = [], []
-    for b in all_blocks(settings, days):
+    rows, spans, blocks = [], [], all_blocks(settings, days)
+    for b in blocks:
         seconds, why = core.count(b)
         spans.append((b["next_at"] - seconds, b["next_at"]))
         cells = [datetime.fromtimestamp(b["next_at"]).strftime("%a %d %H:%M"), b["project"],
                  f"{seconds / 60:.1f}", why, b["text"]["next_prompt"][:60], b["id"]]
-        rows.append("<tr>" + "".join(f"<td>{html.escape(c)}</td>" for c in cells) + "</tr>")
+        rows.append((b["next_at"], cells))
+    since = time.time() - days * 86400
+    segments = [s for s in lines(ACTIVITY) if s["end"] >= since]
+    ai_spans = list(spans)
+    for span in core.work_spans(segments):
+        for start, end in core.subtract(span, ai_spans):
+            if end - start < 5:
+                continue
+            spans.append((start, end))
+            near = min(blocks, key=lambda b: abs(b["next_at"] - end), default=None)
+            project = near["project"] if near and abs(near["next_at"] - end) < 1800 else "unknown"
+            when = f"{datetime.fromtimestamp(start):%a %d %H:%M} to {datetime.fromtimestamp(end):%H:%M}"
+            rows.append((end, [when, project, f"{(end - start) / 60:.1f}",
+                               "Hands-on work (project is a guess).", "", ""]))
+    rows = ["<tr>" + "".join(f"<td>{html.escape(c)}</td>" for c in cells) + "</tr>"
+            for _, cells in sorted(rows, key=lambda r: r[0])]
     page = DATA / "timeline.html"
     page.write_text(
         '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="30">'

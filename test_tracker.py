@@ -68,6 +68,15 @@ class Rules(unittest.TestCase):
     def test_overlap_counts_once(self):
         self.assertEqual(core.union_seconds([(0, 60), (30, 90)]), 90)
 
+    def test_hands_on_work_bridges_short_pauses_only(self):
+        def seg(start, end, front="tool", active=True):
+            return {"start": start, "end": end, "front": front, "active": active, "typing": active, "scroll": False}
+
+        segments = [seg(0, 10), seg(10, 40, active=False), seg(40, 50),
+                    seg(50, 55, "other"), seg(55, 60), seg(200, 210)]
+        self.assertEqual(core.work_spans(segments), [(0, 50), (55, 60), (200, 210)])
+        self.assertEqual(list(core.subtract((0, 50), [(10, 20), (45, 90)])), [(0, 10), (20, 45)])
+
     def test_filter(self):
         text, n = redact("a@b.co /home/sam/x password=hunter22 sk-abcdefghijklmnopqrstu 555-123-4567")
         for secret in ("a@b.co", "sam", "hunter22", "sk-abc", "4567"):

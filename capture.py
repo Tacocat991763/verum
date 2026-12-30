@@ -171,7 +171,7 @@ def record(activity_file, tool_apps, on_tick=lambda: None, seconds=None):
             if now < next_sample:
                 continue
             next_sample = now + 1
-            state = {"front": front.category, "scroll": scrolled,
+            state = {"front": front.category, "scroll": scrolled, "active": idle.active,
                      "typing": idle.active and now - last_mouse > IDLE_MS / 1000}
             scrolled = False
             same = segment and all(segment[k] == v for k, v in state.items())

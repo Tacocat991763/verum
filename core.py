@@ -10,6 +10,7 @@ READ_WPM = 100  # deliberately slow, so careful readers are not punished
 TYPE_WPM = 20
 SHORT_REPLY_WORDS = 150  # fits on screen, so no scrolling is expected
 MAX_RESPOND_SECONDS = 600
+THINKING_GAP_SECONDS = 60  # a pause this short, without leaving the tool, is still work
 METRICS = ("id", "project", "replied_at", "next_at", "reply_words", "next_words",
            "measured", "tool_s", "typing_s", "scrolled", "text_hash")
 
@@ -82,6 +83,34 @@ def count(block, verdict="unrated"):
     if verdict in ("unrated", "unsure"):
         why += " Provisional." if verdict == "unrated" else " AI was unsure."
     return read + respond, why
+
+
+def work_spans(segments):
+    """Stretches of hands-on activity in a coding tool, with or without an AI."""
+    spans, left = [], True
+    for s in sorted(segments, key=lambda s: s["start"]):
+        if s["front"] == "other":
+            left = True
+        elif s["front"] == "tool" and s.get("active", s["typing"] or s["scroll"]):
+            if not left and s["start"] - spans[-1][1] <= THINKING_GAP_SECONDS:
+                spans[-1][1] = s["end"]
+            else:
+                spans.append([s["start"], s["end"]])
+            left = False
+    return [tuple(span) for span in spans]
+
+
+def subtract(span, taken):
+    """The parts of span not covered by any span in taken."""
+    start, end = span
+    for a, b in sorted(taken):
+        if b <= start or a >= end:
+            continue
+        if a > start:
+            yield start, a
+        start = max(start, b)
+    if start < end:
+        yield start, end
 
 
 def union_seconds(spans):

@@ -6,3 +6,4 @@ Next: record one real session and compare the timeline with what actually happen
 Untested: real AI rating, a real submission of your own work, long recordings, suspend and resume.
 
 Same day: rating now uses an open model through Ollama (tested on the AI PC with qwen3.6:35b-a3b on two made-up exchanges: 12 to 15 s each, 32k context). `adduser` saves the config.
+First real test: hands-on work was missing. Added it to the local timeline; submitting it is still to do.
