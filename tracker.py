@@ -1,0 +1,182 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-only
+"""Tracker V0.0.1.  record | timeline | submit --project NAME"""
+import argparse
+import html
+import json
+import os
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+from datetime import datetime
+from pathlib import Path
+from urllib.parse import urlsplit
+
+import core
+import logs
+
+DATA = Path(os.environ.get("TRACKER_DATA", Path.home() / ".local/share/tracker"))
+ACTIVITY, BLOCKS, SENT = DATA / "activity.jsonl", DATA / "blocks.jsonl", DATA / "sent.txt"
+SUBMITTED = DATA / "submitted.txt"
+DEFAULTS = {
+    "server": "http://127.0.0.1:8787",
+    "token": "",
+    "tool_apps": ["claude", "code", "codium", "konsole", "kitty", "alacritty",
+                  "ghostty", "jetbrains", "nvim", "zed", "cursor", "godot"],
+    "redact_words": [],
+}
+
+
+def config():
+    path = DATA / "config.json"
+    return {**DEFAULTS, **(json.loads(path.read_text()) if path.exists() else {})}
+
+
+def lines(path):
+    return list(logs.read_records(path)) if path.exists() else []
+
+
+def post(settings, route, payload):
+    url = settings["server"].rstrip("/") + route
+    parts = urlsplit(url)
+    if parts.scheme != "https" and parts.hostname not in ("127.0.0.1", "localhost", "::1"):
+        raise ValueError("Refusing to send over unencrypted HTTP to another computer.")
+    request = urllib.request.Request(url, json.dumps(payload).encode(), {
+        "Content-Type": "application/json", "Authorization": f"Bearer {settings['token']}"})
+    with urllib.request.urlopen(request, timeout=600) as response:
+        return json.load(response)
+
+
+def save_new_blocks(settings, since):
+    """Freeze blocks for exchanges recorded since `since`, then send their fingerprints."""
+    segments = lines(ACTIVITY)
+    known = {b["id"] for b in lines(BLOCKS)}
+    with open(BLOCKS, "a") as f:
+        for e in logs.all_exchanges(since):
+            if e.id not in known and e.replied_at >= since and e.next_at < time.time() - 10:
+                f.write(json.dumps(core.make_block(e, segments, settings["redact_words"])) + "\n")
+    if not settings["token"]:
+        return
+    sent = set(SENT.read_text().split()) if SENT.exists() else set()
+    waiting = [fp for fp in map(core.fingerprint, lines(BLOCKS)) if fp not in sent]
+    if waiting:
+        try:
+            post(settings, "/api/fingerprint", {"fingerprints": waiting})
+        except (urllib.error.URLError, OSError) as error:
+            print(f"Could not send fingerprints, will retry: {error}")
+            return
+        with open(SENT, "a") as f:
+            f.write("".join(fp + "\n" for fp in waiting))
+
+
+def all_blocks(settings, days):
+    """Saved blocks, plus unrecorded history from the logs."""
+    since = time.time() - days * 86400
+    blocks = {b["id"]: b for b in lines(BLOCKS) if b["next_at"] >= since}
+    segments = lines(ACTIVITY)
+    for e in logs.all_exchanges(since):
+        if e.id not in blocks:
+            blocks[e.id] = core.make_block(e, segments, settings["redact_words"])
+    return sorted(blocks.values(), key=lambda b: b["next_at"])
+
+
+def write_timeline(settings, days):
+    rows, spans = [], []
+    for b in all_blocks(settings, days):
+        seconds, why = core.count(b)
+        spans.append((b["next_at"] - seconds, b["next_at"]))
+        cells = [datetime.fromtimestamp(b["next_at"]).strftime("%a %d %H:%M"), b["project"],
+                 f"{seconds / 60:.1f}", why, b["text"]["next_prompt"][:60], b["id"]]
+        rows.append("<tr>" + "".join(f"<td>{html.escape(c)}</td>" for c in cells) + "</tr>")
+    page = DATA / "timeline.html"
+    page.write_text(
+        '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="30">'
+        "<title>Your timeline</title><style>body{font-family:sans-serif;margin:2em}"
+        "td,th{border-bottom:1px solid #ccc;padding:4px 10px;text-align:left}</style>"
+        f"<h1>{core.union_seconds(spans) / 60:.1f} minutes counted (provisional)</h1>"
+        f"<p>Last {days} days. This page stays on your computer.</p><table>"
+        "<tr><th>When<th>Project<th>Minutes<th>Why<th>Your next prompt<th>Block id</tr>"
+        + "".join(reversed(rows)) + "</table>")
+    return page, core.union_seconds(spans), len(rows)
+
+
+def git_summary(cwd, start, end):
+    """Numbers only: commits and changed lines between two times."""
+    try:
+        out = subprocess.run(
+            ["git", "-C", cwd, "log", f"--since=@{int(start)}", f"--until=@{int(end) + 3600}",
+             "--numstat", "--format=commit"], capture_output=True, text=True, check=True).stdout
+    except (subprocess.CalledProcessError, OSError):
+        return None
+    changes = [line.split("\t") for line in out.splitlines() if "\t" in line]
+    return {"commits": out.splitlines().count("commit"),
+            "added": sum(int(c[0]) for c in changes if c[0].isdigit()),
+            "deleted": sum(int(c[1]) for c in changes if c[1].isdigit())}
+
+
+def submit(settings, args):
+    done = set(SUBMITTED.read_text().split()) if SUBMITTED.exists() else set()
+    blocks = [b for b in lines(BLOCKS)
+              if b["project"] == args.project and b["id"] not in {*args.drop, *done}]
+    if not blocks:
+        sys.exit("No new recorded blocks for that project. Only time captured by `record` can be submitted.")
+    payload = {
+        "project": args.project,
+        "repo": args.repo,
+        "git": git_summary(blocks[0]["cwd"], blocks[0]["replied_at"], blocks[-1]["next_at"]),
+        "blocks": [{k: b[k] for k in (*core.METRICS, "text")} for b in blocks],
+    }
+    preview = DATA / "preview.json"
+    preview.write_text(json.dumps(payload, indent=2))
+    preview.chmod(0o600)
+    print(f"{len(blocks)} blocks. EVERYTHING that will be sent is in:\n  {preview}")
+    print(f"Destination: {settings['server']}")
+    print("The server passes the text to an AI service for rating, then does not keep it.")
+    print("The filter misses some things, such as names in ordinary sentences. Read the file.")
+    print("To leave a block out, run again with --drop BLOCK_ID.")
+    if input('Type "yes" to upload: ').strip() != "yes":
+        sys.exit("Nothing was sent.")
+    result = post(settings, "/api/submit", payload)
+    with open(SUBMITTED, "a") as f:
+        f.write("".join(b["id"] + "\n" for b in blocks))
+    print(f"Submission {result['id']}: {result['seconds'] / 60:.1f} minutes, {result['flagged']} blocks flagged.")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("record", help="record activity until Ctrl+C")
+    sub.add_parser("timeline", help="write the local timeline page").add_argument("--days", type=int, default=7)
+    s = sub.add_parser("submit", help="preview, then upload one project")
+    s.add_argument("--project", required=True)
+    s.add_argument("--repo", default="", help="link to the public repository")
+    s.add_argument("--drop", action="append", default=[], metavar="BLOCK_ID")
+    args = parser.parse_args()
+
+    os.umask(0o077)  # activity and text files are readable only by you
+    DATA.mkdir(parents=True, exist_ok=True)
+    settings = config()
+    if args.command == "timeline":
+        page, seconds, count = write_timeline(settings, args.days)
+        print(f"{count} blocks, {seconds / 60:.1f} counted minutes. Open {page}")
+    elif args.command == "submit":
+        submit(settings, args)
+    else:
+        import capture
+        started = time.time()
+
+        def tick():
+            save_new_blocks(settings, started)
+            write_timeline(settings, 7)
+
+        try:
+            capture.record(ACTIVITY, settings["tool_apps"], tick)
+        finally:
+            time.sleep(1)
+            tick()
+
+
+if __name__ == "__main__":
+    main()

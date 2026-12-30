@@ -1,0 +1,93 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+"""Turn exchanges and activity into blocks, count them and fingerprint them."""
+import hashlib
+import json
+from pathlib import Path
+
+from pii import redact
+
+READ_WPM = 100  # deliberately slow, so careful readers are not punished
+TYPE_WPM = 20
+SHORT_REPLY_WORDS = 150  # fits on screen, so no scrolling is expected
+MAX_RESPOND_SECONDS = 600
+METRICS = ("id", "project", "replied_at", "next_at", "reply_words", "next_words",
+           "measured", "tool_s", "typing_s", "scrolled", "text_hash")
+
+
+def digest(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
+
+
+def measure(segments, start, end):
+    """Summarise recorded activity between two times."""
+    covered = tool = typing = 0.0
+    scrolled = False
+    for s in segments:
+        overlap = min(end, s["end"]) - max(start, s["start"])
+        if overlap <= 0:
+            continue
+        covered += overlap
+        if s["front"] == "tool":
+            tool += overlap
+            typing += overlap if s["typing"] else 0
+            scrolled = scrolled or s["scroll"]
+    measured = end > start and covered >= 0.8 * (end - start)
+    return {"measured": measured, "tool_s": round(tool, 1),
+            "typing_s": round(typing, 1), "scrolled": scrolled}
+
+
+def make_block(exchange, segments, extra_words=()):
+    def clean(text):
+        return redact(text, extra_words)[0]
+
+    text = {
+        "history": [[clean(p)[:2000], clean(r)[:2000]] for p, r in exchange.history],
+        "prompt": clean(exchange.prompt),
+        "reply": clean(exchange.reply),
+        "next_prompt": clean(exchange.next_prompt),
+    }
+    return {
+        "id": exchange.id,
+        "project": clean(Path(exchange.cwd).name),
+        "cwd": exchange.cwd,  # stays on this computer
+        "replied_at": round(exchange.replied_at, 1),
+        "next_at": round(exchange.next_at, 1),
+        "reply_words": len(exchange.reply.split()),
+        "next_words": len(exchange.next_prompt.split()),
+        **measure(segments, exchange.replied_at, exchange.next_at),
+        "text": text,
+        "text_hash": digest(text),
+    }
+
+
+def fingerprint(block):
+    return digest({k: block[k] for k in METRICS})
+
+
+def count(block, verdict="unrated"):
+    """Return (seconds, explanation). The AI supplies only the verdict, never the time."""
+    gap = max(0.0, block["next_at"] - block["replied_at"])
+    read_cap = block["reply_words"] / READ_WPM * 60
+    if not block["measured"]:
+        write = min(block["next_words"] / TYPE_WPM * 60, MAX_RESPOND_SECONDS)
+        return 0.0, f"Not recorded. At most {min(gap, read_cap + write) / 60:.1f} min could count."
+    tool = min(max(block["tool_s"], 0), gap)
+    typing = min(max(block["typing_s"], 0), tool)
+    respond = min(typing, MAX_RESPOND_SECONDS)
+    evidence = block["scrolled"] or block["reply_words"] <= SHORT_REPLY_WORDS
+    read = min(tool - typing, read_cap) if evidence else 0.0
+    if verdict == "not_engaged":
+        return respond, "AI: reply does not show engagement, so only replying counts."
+    why = "Reading and replying." if evidence else "Long reply, no scrolling, so only replying counts."
+    if verdict in ("unrated", "unsure"):
+        why += " Provisional." if verdict == "unrated" else " AI was unsure."
+    return read + respond, why
+
+
+def union_seconds(spans):
+    """Total length of (start, end) spans, so parallel sessions count once."""
+    total, covered_to = 0.0, float("-inf")
+    for start, end in sorted(spans):
+        total += max(0.0, end - max(start, covered_to))
+        covered_to = max(covered_to, end)
+    return total
