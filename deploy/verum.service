@@ -1,0 +1,21 @@
+[Unit]
+Description=Verum
+After=network-online.target
+
+[Service]
+DynamicUser=yes
+StateDirectory=verum
+WorkingDirectory=/opt/verum
+ExecStart=/usr/bin/python3 -B /opt/verum/server.py run
+EnvironmentFile=/root/.config/verum/auth.env
+EnvironmentFile=/root/.config/verum/session.env
+Environment=HOST=0.0.0.0 PORT=8765 BASE_URL=https://verum.screaminbanana.hackclub.app
+Environment=TRACKER_DB=/var/lib/verum/server.db
+Environment=TRACKER_AI_URL=http://127.0.0.1:11434 TRACKER_MODEL=qwen3.6:35b-a3b
+Restart=on-failure
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target

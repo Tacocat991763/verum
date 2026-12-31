@@ -13,3 +13,4 @@ Added research pages: browser titles matched to project words inside KWin (user 
 Moved matching out of KWin into core.categorize so it works on any system; KDE only reports the front app and title (session bus, not the system log).
 Third timed session: 2:41 by stopwatch, 0 counted; browser pages did not match the few project words. Added `check` to see why.
 Removed browser tracking (user's call: matching missed too much). Browser time is not counted.
+Website and tracker merged into one server (sign-in, token, real home, project, profile and review pages). Tested locally; not deployed yet.

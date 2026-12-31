@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Verum: time tracking you can check</title>
+<meta name="description" content="An open source time tracker for building with AI. In development.">
+<style>
+:root{--ink:#10213f;--soft:#4d5f7f;--sky:#eef7ff;--teal:#00a6a6;--blue:#3d6bff;--sun:#ffb454}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font:17px/1.6 system-ui,sans-serif;color:var(--ink);background:linear-gradient(180deg,#dcefff,var(--sky) 40rem,#fff8ee)}
+.wrap{max-width:1040px;margin:auto;padding:0 24px}
+nav{display:flex;justify-content:space-between;align-items:center;padding:22px 0}
+.logo{font-weight:800;letter-spacing:.3em}
+nav a{color:var(--soft);text-decoration:none;margin-left:22px}
+header{text-align:center;padding:64px 0 0;position:relative}
+.badge{display:inline-block;border:1px solid #fff;background:#ffffffaa;border-radius:99px;padding:4px 16px;font-size:14px}
+h1{font-size:clamp(42px,8vw,84px);line-height:1.05;letter-spacing:-.035em;margin:22px 0}
+h1 span{background:linear-gradient(90deg,var(--blue),var(--teal));-webkit-background-clip:text;background-clip:text;color:transparent}
+header p{max-width:560px;margin:auto;color:var(--soft);font-size:20px}
+.btn{display:inline-block;margin-top:30px;background:var(--ink);color:#fff;padding:13px 28px;border-radius:99px;text-decoration:none;font-weight:600}
+.horizon{height:220px;margin-top:40px;position:relative;overflow:hidden}
+.sun{position:absolute;left:50%;top:40px;width:340px;height:340px;margin-left:-170px;border-radius:50%;background:linear-gradient(180deg,var(--sun),#ffe3b8 50%,transparent 70%)}
+.ring{position:absolute;left:50%;top:110px;width:820px;height:200px;margin-left:-410px;border:2px solid #3d6bff55;border-radius:50%}
+.ring+.ring{width:620px;margin-left:-310px;top:140px;border-color:#00a6a666}
+section{padding:70px 0}
+h2{font-size:34px;letter-spacing:-.02em;margin-bottom:10px}
+.lead{color:var(--soft);margin-bottom:30px;max-width:620px}
+.card{background:#ffffffc4;border:1px solid #fff;border-radius:24px;padding:28px;box-shadow:0 20px 50px #3d6bff1a}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.card h3{margin-bottom:8px}
+.card p{color:var(--soft)}
+.row{display:grid;grid-template-columns:120px 1fr 110px;gap:14px;padding:13px 0;border-bottom:1px solid #dbe6f5}
+.row:last-child{border:0}
+.yes{color:#007c7c;font-weight:700}.no{color:#8591a8}
+.row b:last-child{text-align:right}
+footer{padding:40px 0;text-align:center;color:var(--soft);font-size:14px}
+@media(max-width:720px){.grid{grid-template-columns:1fr}.row{grid-template-columns:1fr auto}.row span:first-child{grid-column:1/-1;font-size:14px}}
+nav.site{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;padding:22px 0}
+nav.site a{color:var(--soft);text-decoration:none;margin:0 18px 0 0}
+nav.site a.logo{color:var(--ink)}
+nav.site a[aria-current]{color:var(--ink);font-weight:700;border-bottom:2px solid var(--teal)}
+nav.site>div{margin-left:auto}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="site"><!--nav--></nav>
+<header>
+<span class="badge">Early version · open source (AGPLv3)</span>
+<h1>Build with AI.<br><span>Keep your hours true.</span></h1>
+<p>Verum is a time tracker designed to count the work you actually did, and show you why.</p>
+<a class="btn" href="#how">See how it counts</a> <a class="btn" href="/home">Sign in with Hack Club</a>
+<div class="horizon" aria-hidden="true"><div class="sun"></div><div class="ring"></div><div class="ring"></div></div>
+</header>
+
+<section id="how">
+<h2>Every minute has a reason</h2>
+<p class="lead">An example of the timeline we're designing. The agent's solo work isn't yours. Reading, testing and steering it is.</p>
+<div class="card">
+<div class="row"><span>2:00–2:05</span><span>You write a prompt</span><b class="yes">Counts</b></div>
+<div class="row"><span>2:05–2:25</span><span>Agent works while you're elsewhere</span><b class="no">Not counted</b></div>
+<div class="row"><span>2:25–2:35</span><span>You read the changes and test the game</span><b class="yes">Counts</b></div>
+<div class="row"><span>2:35–2:40</span><span>You describe a bug you found</span><b class="yes">Counts</b></div>
+</div>
+</section>
+
+<section>
+<h2>Made for getting better</h2>
+<div class="grid">
+<div class="card"><h3>See your process</h3><p>Look back at where you got stuck and what got you moving again.</p></div>
+<div class="card"><h3>Judged in context</h3><p>AI looks at the exchange and your timing, then gives a verdict with a reason. It can't invent hours.</p></div>
+<div class="card"><h3>Checkable</h3><p>Reviewers see the evidence behind the hours you submit, and a person makes the call.</p></div>
+</div>
+</section>
+
+<section id="privacy">
+<h2>You see it before it leaves</h2>
+<p class="lead">These are the rules we're building to.</p>
+<div class="grid">
+<div class="card"><h3>You choose</h3><p>Submit the projects you want. Keep the rest to yourself.</p></div>
+<div class="card"><h3>Filtered first</h3><p>A filter on your computer removes common personal details and shows you the result. No filter catches everything.</p></div>
+<div class="card"><h3>No training</h3><p>We won't train AI on your prompts or responses.</p></div>
+</div>
+</section>
+<footer>Verum is Latin for "true". Early version: sign-in is by invitation.</footer>
+</div>
+</body>
+</html>

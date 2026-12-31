@@ -24,7 +24,7 @@ python3 server.py adduser yourname
 This saves the token in `~/.local/share/tracker/config.json`. Run it again to replace the token.
 
 ```bash
-TRACKER_REVIEW_KEY=choose-something python3 server.py run
+python3 server.py run
 ```
 
 ```bash
@@ -39,7 +39,7 @@ python3 tracker.py timeline
 python3 tracker.py submit --project yourproject
 ```
 
-Public totals: `http://127.0.0.1:8787/u/yourname`. Review page: `/review/1?key=...`.
+Public totals: `http://127.0.0.1:8787/u/yourname`. The website also has Hack Club sign-in, your submissions and a reviewer page. To put it online, see [deploy/README.md](deploy/README.md). Online, make your token on the site and run `python3 tracker.py connect https://your-site`.
 
 Config also takes `tool_apps` (window classes that count as project tools), `redact_words` and `server`.
 
@@ -73,7 +73,7 @@ Without these two settings, blocks stay "unrated" and provisional.
 - Testing your app counts only if its window is in `tool_apps`.
 - Scrolling is noticed, but not whether you reached the end.
 - Time before the first prompt of a session is not counted.
-- Accounts are tokens made by hand. No web sign-in, GitHub check or real hosting.
+- Sign-in is by invitation (`ALLOWED_IDS`). No privacy notice, leaderboard or GitHub check.
 - Git numbers come from the submitter's computer, so they are a claim, not proof.
 - Activity can be faked while recording. A prompt can also try to persuade the AI rater.
-- `POST /api/hide` hides a submission from the profile. There is no button or command for it.
+- Days on the website are UTC.

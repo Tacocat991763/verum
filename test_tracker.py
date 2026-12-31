@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
+import http.client
 import json
+import os
 import sqlite3
 import tempfile
 import threading
@@ -8,6 +10,8 @@ import unittest
 import urllib.error
 import urllib.request
 from pathlib import Path
+from unittest import mock
+from urllib.parse import urlencode
 
 import core
 import logs
@@ -103,7 +107,10 @@ class EndToEnd(unittest.TestCase):
             db.execute("INSERT INTO users VALUES (?,?)", ("sam", server.token_hash("t")))
         db.close()
         self.ai = FakeAI("engaged")
-        server.Handler.client, server.Handler.review_key = self.ai, "rk"
+        server.Handler.client = self.ai
+        env = mock.patch.dict(os.environ, {"ALLOWED_IDS": "me,guest", "REVIEWER_IDS": "me"})
+        env.start()
+        self.addCleanup(env.stop)
         server.Handler.log_message = lambda *a: None
         self.httpd = server.ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
         threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
@@ -125,12 +132,24 @@ class EndToEnd(unittest.TestCase):
     def get(self, path):
         return urllib.request.urlopen(self.url + path).read().decode()
 
+    def web(self, method, path, sub="me", form=None, origin=None):
+        """A browser request with a signed session. Redirects are not followed."""
+        connection = http.client.HTTPConnection("127.0.0.1", self.httpd.server_port)
+        headers = {"Origin": origin or server.base_url()}
+        if sub:
+            headers["Cookie"] = "session=" + server.sign({"sub": sub}, 60)
+        connection.request(method, path, urlencode(form or {"_": ""}) if method == "POST" else None, headers)
+        response = connection.getresponse()
+        result = response.status, response.read().decode()
+        connection.close()
+        return result
+
     def test_submit_rate_and_view(self):
         self.fingerprint()
         result = self.submit(self.block)
         self.assertEqual((result["seconds"], result["flagged"]), (360, 0))
-        self.assertIn("0.10", self.get("/u/sam"))
-        self.assertIn("engaged", self.get("/review/1?key=rk"))
+        self.assertIn("0h 06m", self.get("/u/sam"))
+        self.assertIn("engaged", self.web("GET", "/review/1")[1])
         sent_to_ai = self.ai.seen[0][1]["content"]
         self.assertNotIn("kid@example.com", sent_to_ai)
         self.assertNotIn(b"gravity", server.DB.read_bytes())  # text is not stored
@@ -163,9 +182,25 @@ class EndToEnd(unittest.TestCase):
         self.settings["token"] = tracker.config()["token"]
         self.fingerprint()  # the saved token is accepted
 
-    def test_review_needs_key_and_upload_needs_token(self):
-        with self.assertRaises(urllib.error.HTTPError):
-            self.get("/review/1?key=wrong")
+    def test_sign_up_on_the_web_then_upload_with_the_token(self):
+        self.assertIn("Pick a username", self.web("GET", "/home")[1])
+        self.assertEqual(self.web("POST", "/name", form={"name": "sam"})[0], 400)  # taken
+        self.assertEqual(self.web("POST", "/name", form={"name": "ana"})[0], 302)
+        self.assertEqual(self.web("POST", "/token", origin="https://evil.example")[0], 403)
+        page = self.web("POST", "/token")[1]
+        self.settings["token"] = page.split("<pre>")[1].split("</pre>")[0]
+        self.fingerprint()
+        self.submit(self.block)
+        self.assertIn("Submission 1", self.web("GET", "/project?p=" + self.block["project"])[1])
+        self.assertIn("0h 06m", self.get("/u/ana"))
+        self.web("POST", "/hide", form={"id": 1, "hidden": 1})
+        self.assertIn("Nothing submitted", self.get("/u/ana"))
+
+    def test_review_is_for_reviewers_and_upload_needs_token(self):
+        self.submit(self.block)
+        self.assertEqual(self.web("GET", "/review/1", sub=None)[0], 302)
+        self.assertEqual(self.web("GET", "/review/1", sub="guest")[0], 403)
+        self.assertEqual(self.web("GET", "/review/1", sub="stranger")[0], 302)
         self.settings["token"] = "wrong"
         with self.assertRaises(urllib.error.HTTPError):
             self.fingerprint()
