@@ -20,6 +20,7 @@ import logs
 DATA = Path(os.environ.get("VERUM_DATA", Path.home() / ".local/share/verum"))
 ACTIVITY, BLOCKS, SENT = DATA / "activity.jsonl", DATA / "blocks.jsonl", DATA / "sent.txt"
 SUBMITTED = DATA / "submitted.txt"
+SENT_HANDS = DATA / "sent_hands.txt"
 DEFAULTS = {
     "server": "http://localhost:3000",
     "token": "",
@@ -87,6 +88,29 @@ def all_blocks(settings, days):
     return sorted(blocks.values(), key=lambda b: b["next_at"])
 
 
+def hands_on(segments, blocks, ai_spans):
+    """(start, end, project) for work in a coding tool that no AI exchange covers.
+
+    The project is a guess: that of the nearest exchange within half an hour.
+    """
+    for span in core.work_spans(segments):
+        for start, end in core.subtract(span, ai_spans):
+            if end - start < 5:
+                continue
+            near = min(blocks, key=lambda b: abs(b["next_at"] - end), default=None)
+            yield start, end, near["project"] if near and abs(near["next_at"] - end) < 1800 else "unknown"
+
+
+def unsent_hands(settings, days=7):
+    """Hands-on stretches not uploaded yet, as (start, end, project)."""
+    blocks, since = all_blocks(settings, days), time.time() - days * 86400
+    segments = [s for s in lines(ACTIVITY) if s["end"] >= since]
+    ai_spans = [span for b in blocks if b["measured"] for span in core.place(segments, b, core.count(b)[0])]
+    done = set(SENT_HANDS.read_text().split()) if SENT_HANDS.exists() else set()
+    return [(start, end, project) for start, end, project in hands_on(segments, blocks, ai_spans)
+            if project != "unknown" and f"{start:.1f}:{end:.1f}" not in done]
+
+
 def timeline(settings, days):
     """Return (rows, counted seconds, exchanges left out because nothing was recorded)."""
     rows, spans, blocks, unrecorded = [], [], all_blocks(settings, days), 0
@@ -104,16 +128,11 @@ def timeline(settings, days):
                  f"{seconds / 60:.1f}", why, b["text"]["next_prompt"][:60], b["id"]]
         rows.append((b["next_at"], cells))
     ai_spans = list(spans)
-    for span in core.work_spans(segments):
-        for start, end in core.subtract(span, ai_spans):
-            if end - start < 5:
-                continue
-            spans.append((start, end))
-            near = min(blocks, key=lambda b: abs(b["next_at"] - end), default=None)
-            project = near["project"] if near and abs(near["next_at"] - end) < 1800 else "unknown"
-            when = f"{datetime.fromtimestamp(start):%a %d %H:%M} to {datetime.fromtimestamp(end):%H:%M}"
-            rows.append((end, [when, project, f"{(end - start) / 60:.1f}",
-                               "Hands-on work (project is a guess).", "", ""]))
+    for start, end, project in hands_on(segments, blocks, ai_spans):
+        spans.append((start, end))
+        when = f"{datetime.fromtimestamp(start):%a %d %H:%M} to {datetime.fromtimestamp(end):%H:%M}"
+        rows.append((end, [when, project, f"{(end - start) / 60:.1f}",
+                           "Hands-on work (project is a guess).", "", ""]))
     rows = [cells for _, cells in sorted(rows, key=lambda r: r[0], reverse=True)]
     return rows, core.union_seconds(spans), unrecorded
 
@@ -182,16 +201,22 @@ def unsent():
     return [b for b in lines(BLOCKS) if b["id"] not in done]
 
 
-def prepare(project, repo="", drop=()):
+def unsent_projects(settings):
+    return sorted({b["project"] for b in unsent()} | {project for _, _, project in unsent_hands(settings)})
+
+
+def prepare(project, repo="", drop=(), settings=None):
     """Everything an upload of `project` would send, or None when there is nothing new."""
     blocks = [b for b in unsent() if b["project"] == project and b["id"] not in set(drop)]
-    if not blocks:
+    spans = [[round(a, 1), round(b, 1)] for a, b, name in unsent_hands(settings or config()) if name == project]
+    if not blocks and not spans:
         return None
     return {
         "project": project,
         "repo": repo,
-        "git": git_summary(blocks[0]["cwd"], blocks[0]["replied_at"], blocks[-1]["next_at"]),
+        "git": git_summary(blocks[0]["cwd"], blocks[0]["replied_at"], blocks[-1]["next_at"]) if blocks else None,
         "blocks": [{k: b[k] for k in (*core.METRICS, "text")} for b in blocks],
+        "hands_on": spans,  # times only, no text
     }
 
 
@@ -210,17 +235,31 @@ def upload(settings, payload, on_block=lambda number, result: None):
         total += result["seconds"]
         flagged += bool(result["flags"])
         on_block(number, result)
+    spans = payload.get("hands_on", [])
+    for start in range(0, len(spans), 500):
+        batch = spans[start:start + 500]
+        try:
+            post(settings, "/api/v1/ai/spans", {"project": payload["project"], "spans": batch})
+        except urllib.error.HTTPError as error:
+            if error.code == 404:  # a server from before hands-on time; it stays unsent
+                return total, flagged
+            raise Refused(f"The server refused the hands-on time ({error.code}): {error.read().decode()}") from error
+        with open(SENT_HANDS, "a") as f:
+            f.write("".join(f"{a:.1f}:{b:.1f}\n" for a, b in batch))
+        total += sum(b - a for a, b in batch)
     return total, flagged
 
 
 def submit(settings, args):
     payload = prepare(args.project, args.repo, args.drop)
     if not payload:
-        sys.exit("No new recorded blocks for that project. Only time captured by `record` can be submitted.")
+        sys.exit("Nothing new for that project. Only time captured by `record` can be submitted.")
     preview = DATA / "preview.json"
     preview.write_text(json.dumps(payload, indent=2))
     preview.chmod(0o600)
     count = len(payload["blocks"])
+    hands = sum(b - a for a, b in payload["hands_on"])
+    print(f"Plus {hands / 60:.1f} min of hands-on time (start and end times only).")
     print(f"{count} blocks. EVERYTHING that will be sent is in:\n  {preview}")
     print(f"Destination: {settings['server']}")
     print(KEPT)

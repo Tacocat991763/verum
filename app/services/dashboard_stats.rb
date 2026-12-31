@@ -13,6 +13,35 @@ class DashboardStats
   # ---- Public surface ------------------------------------------------------
 
   def filterable_dashboard_data
+    with_recorder_time(heartbeat_dashboard_data)
+  end
+
+  # Adds what the recorder saw to the total and the project breakdown. It knows
+  # no language, editor or system, so those filters leave it out.
+  def with_recorder_time(data)
+    return data if (FILTERS - [ :project ]).any? { |field| params[field].present? }
+
+    only = params[:project].presence&.split(",")
+    Time.use_zone(user.timezone) do
+      range = RecorderTime.range_for(params[:interval], params[:from], params[:to])
+      recorder = RecorderTime.new(user, range: range, without: archived_project_names)
+      added = recorder.by_project(only: only)
+      next data if added.empty?
+
+      result = data.dup
+      result[:total_time] = data[:total_time].to_i + recorder.total(only: only)
+      if data[:project_durations] || !data["singular_project"]
+        durations = (data[:project_durations] || {}).to_h.merge(added) { |_, editor, extra| editor + extra }
+        result[:project_durations] = durations.sort_by { |_, seconds| -seconds }.first(10).to_h
+        result["top_project"] = result[:project_durations].keys.first
+      end
+      result[:project] = (Array(data[:project]) | added.keys)
+      result[:coding_time_average] = coding_time_average(result[:total_time], params[:interval], filter_options: raw_filter_options(archived: archived_project_names))
+      result
+    end
+  end
+
+  def heartbeat_dashboard_data
     interval = params[:interval]
     return build_filterable_dashboard_data(interval) if rollup_eligible?
 

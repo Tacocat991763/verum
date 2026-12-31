@@ -1275,6 +1275,42 @@ paths:
               required:
               - project
               - block
+  "/api/v1/ai/spans":
+    post:
+      summary: Record hands-on time
+      tags:
+      - AI time
+      description: Stretches of work in a coding tool between AI exchanges, as [start,
+        end] epoch seconds. They add to project totals, never to leaderboards. Sending
+        a start again replaces that stretch.
+      security:
+      - Bearer: []
+      parameters: []
+      responses:
+        '204':
+          description: recorded
+        '422':
+          description: impossible times
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                project:
+                  type: string
+                spans:
+                  type: array
+                  maxItems: 500
+                  items:
+                    type: array
+                    items:
+                      type: number
+                    minItems: 2
+                    maxItems: 2
+              required:
+              - project
+              - spans
   "/api/v1/authenticated/me":
     get:
       summary: Get current user info

@@ -50,4 +50,33 @@ RSpec.describe 'Api::V1::Ai', type: :request do
       end
     end
   end
+
+  path '/api/v1/ai/spans' do
+    post('Record hands-on time') do
+      tags 'AI time'
+      description 'Stretches of work in a coding tool between AI exchanges, as [start, end] epoch seconds. They add to project totals, never to leaderboards. Sending a start again replaces that stretch.'
+      security [ { Bearer: [] } ]
+      consumes 'application/json'
+      parameter name: :body, in: :body, schema: {
+        type: :object,
+        properties: {
+          project: { type: :string },
+          spans: { type: :array, maxItems: 500, items: { type: :array, items: { type: :number }, minItems: 2, maxItems: 2 } }
+        },
+        required: %w[project spans]
+      }
+
+      response(204, 'recorded') do
+        let(:Authorization) { "Bearer #{User.create!(timezone: 'UTC').api_keys.create!(name: 'recorder').token}" }
+        let(:body) { { project: 'game', spans: [ [ 1_700_000_000, 1_700_000_060 ] ] } }
+        run_test!
+      end
+
+      response(422, 'impossible times') do
+        let(:Authorization) { "Bearer #{User.create!(timezone: 'UTC').api_keys.create!(name: 'recorder').token}" }
+        let(:body) { { project: 'game', spans: [ [ 1_700_000_060, 1_700_000_000 ] ] } }
+        run_test!
+      end
+    end
+  end
 end

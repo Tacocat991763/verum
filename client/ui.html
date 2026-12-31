@@ -115,6 +115,7 @@
     <select id="project"></select>
     <label for="repo">Repository link (optional)</label>
     <input id="repo" placeholder="https://github.com/you/project">
+    <p class="note" id="hands" hidden></p>
     <div id="blocks"></div>
     <div class="foot">
       <p class="note" id="kept"></p>
@@ -140,14 +141,17 @@
   let state = {}, payload = null, leftOut = new Set();
 
   const chosen = () => payload ? payload.blocks.filter((b) => !leftOut.has(b.id)) : [];
+  const handsOn = () => (payload?.hands_on ?? []).reduce((sum, [a, b]) => sum + b - a, 0) / 60;
 
   function footer(confirming) {
     const count = chosen().length;
     $("upload").hidden = confirming;
     $("confirm").hidden = !confirming;
-    $("upload").disabled = !count || state.uploading;
-    $("upload").textContent = state.uploading ? "Uploading…" : `Upload ${count} block${count === 1 ? "" : "s"}`;
-    $("kept").textContent = confirming ? `Send ${count} block${count === 1 ? "" : "s"} of ${payload.project} to ${state.server}? ${state.kept}` : state.kept;
+    const hands = handsOn();
+    $("upload").disabled = (!count && !hands) || state.uploading;
+    const what = `${count} block${count === 1 ? "" : "s"}${hands ? ` and ${hands.toFixed(1)} min hands-on` : ""}`;
+    $("upload").textContent = state.uploading ? "Uploading…" : `Upload ${what}`;
+    $("kept").textContent = confirming ? `Send ${what} of ${payload.project} to ${state.server}? ${state.kept}` : state.kept;
   }
 
   function blockCard(block) {
@@ -200,6 +204,8 @@
       payload = next.payload;
       $("project").replaceChildren(...next.projects.map((name) => new Option(name, name, false, name === payload.project)));
       $("blocks").replaceChildren(...payload.blocks.map(blockCard));
+      $("hands").hidden = !handsOn();
+      $("hands").textContent = `Also ${handsOn().toFixed(1)} min of hands-on work in coding tools. Only its start and end times are sent.`;
       $("home").hidden = true;
       $("submit").hidden = false;
       footer(false);

@@ -289,11 +289,11 @@ class App(Gtk.Window):
         self.background(lambda: tracker.write_timeline(tracker.config(), 7)[0], done)
 
     def open_submit(self, project=None):
-        projects = sorted({b["project"] for b in tracker.unsent()})
+        projects = tracker.unsent_projects(tracker.config())
         if not tracker.config()["token"]:
             return self.message("Sign in with Hack Club before submitting.")
         if not projects:
-            return self.message("Nothing to submit yet. Record some work with an AI tool first.")
+            return self.message("Nothing to submit yet. Record some work first.")
         payload = tracker.prepare(project if project in projects else projects[0])
         for block in payload["blocks"]:
             block["when"] = datetime.fromtimestamp(block["next_at"]).strftime("%A %H:%M")

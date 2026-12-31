@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_31_000005) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_31_000006) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -642,6 +642,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_000005) do
     t.index ["user_id", "archived_at"], name: "index_project_repo_mappings_on_user_id_and_archived_at"
     t.index ["user_id", "project_name"], name: "index_project_repo_mappings_on_user_id_and_project_name", unique: true
     t.index ["user_id"], name: "index_project_repo_mappings_on_user_id"
+  end
+
+  create_table "recorder_spans", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "project", null: false
+    t.float "started_at", null: false
+    t.float "ended_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id", "started_at"], name: "index_recorder_spans_on_user_id_and_started_at", unique: true
   end
 
   create_table "repo_host_events", id: :string, force: :cascade do |t|

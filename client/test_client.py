@@ -218,5 +218,18 @@ class MacWatcher(unittest.TestCase):
         self.assertEqual(watcher.wait(0), (True, True))
 
 
+class HandsOn(unittest.TestCase):
+    def test_work_between_exchanges_takes_the_nearest_project(self):
+        def segment(start, end):
+            return {"start": start, "end": end, "front": "tool", "active": True, "typing": True, "scroll": False}
+
+        blocks = [{"next_at": 100.0, "project": "game"}]
+        segments = [segment(0, 100), segment(5000, 5060)]
+
+        found = list(tracker.hands_on(segments, blocks, [(60, 100)]))
+
+        self.assertEqual(found, [(0, 60, "game"), (5000, 5060, "unknown")])
+
+
 if __name__ == "__main__":
     unittest.main()

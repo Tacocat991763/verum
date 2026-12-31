@@ -75,3 +75,7 @@ then push and redeploy.
 New cross-platform window (client/window.py), Windows and macOS recorders, and
 client/build.py. The Linux package builds and passes its self-check. Windows and
 Mac are untested. Next: build and test there, then change the setup page.
+
+Project totals are now human plus AI time: the recorder uploads hands-on stretches, and
+the projects list, project pages and dashboard add them to editor and AI time. The AI
+time tab is unchanged. Not yet in: leaderboards, activity graphs, profiles, public APIs.

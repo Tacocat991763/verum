@@ -254,6 +254,7 @@ Rails.application.routes.draw do
       namespace :ai do
         resources :fingerprints, only: :create
         resources :blocks, only: :create
+        resources :spans, only: :create
       end
 
       get "leaderboard", to: "leaderboard#daily"

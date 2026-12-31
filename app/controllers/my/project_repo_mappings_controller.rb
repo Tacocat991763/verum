@@ -140,7 +140,7 @@ class My::ProjectRepoMappingsController < InertiaController
       { durations: hb.group(:project).duration_seconds, total_time: hb.duration_seconds }
     end
 
-    projects = cached[:durations].filter_map do |project_key, duration|
+    projects = with_recorder_time(cached[:durations]).filter_map do |project_key, duration|
       next if duration <= 0
       next if archived_names.key?(project_key) != archived
 
@@ -151,7 +151,7 @@ class My::ProjectRepoMappingsController < InertiaController
   end
 
   def projects_data_for_index(archived:)
-    return empty_projects_payload unless current_user.heartbeats.exists?
+    return empty_projects_payload unless current_user.heartbeats.exists? || current_user.ai_blocks.exists? || current_user.recorder_spans.exists?
     return InertiaRails.defer { projects_payload(archived:) } if archived
     return rollup_projects_payload(archived: archived) if rollup_projects_path?
 
@@ -174,18 +174,24 @@ class My::ProjectRepoMappingsController < InertiaController
 
     mappings_by_name, archived_names, latest_user_commit_at_by_repo_id = projects_context(archived: archived)
 
-    projects = rollups.filter_map do |rollup|
-      project_key = rollup.bucket
+    durations = with_recorder_time(rollups.to_h { |rollup| [ rollup.bucket, rollup.total_seconds.to_i ] })
+    projects = durations.filter_map do |project_key, duration|
       next if project_key.blank?
       next if archived_names.key?(project_key) != archived
 
-      duration = rollup.total_seconds.to_i
       next if duration <= 0
 
       project_summary_payload(project_key, duration, mappings_by_name[project_key], latest_user_commit_at_by_repo_id)
     end.sort_by { |project| -project[:duration_seconds] }
 
     build_projects_payload(projects)
+  end
+
+  # Human and AI time together: what the recorder saw is added to editor time.
+  def with_recorder_time(durations)
+    range = RecorderTime.range_for(selected_interval, params[:from], params[:to])
+    added = RecorderTime.new(current_user, range: range).by_project
+    durations.merge(added) { |_, editor, recorder| editor + recorder }
   end
 
   def project_summary_payload(project_key, duration, mapping, latest_user_commit_at_by_repo_id)
@@ -254,6 +260,9 @@ class My::ProjectRepoMappingsController < InertiaController
       .filter_by_time_range(selected_interval, params[:from], params[:to])
 
     stats = ProjectStatsService.new(hb).call
+    range = RecorderTime.range_for(selected_interval, params[:from], params[:to])
+    added = RecorderTime.new(current_user, range: range).by_project(only: [ project_name ])
+    stats[:total_time] += added.fetch(project_name, 0)
     stats.merge(
       total_time_label: format_duration(stats[:total_time]),
       activity_graph: project_activity_graph(project_name)
