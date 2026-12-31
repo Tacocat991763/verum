@@ -1,0 +1,16 @@
+[Unit]
+Description=Verum database
+
+[Container]
+ContainerName=verum-db
+Image=docker.io/library/postgres:18
+Network=host
+EnvironmentFile=/root/.config/verum/db.env
+Volume=verum-pg:/var/lib/postgresql
+Exec=postgres -c listen_addresses=127.0.0.1
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

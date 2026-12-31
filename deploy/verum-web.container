@@ -1,0 +1,20 @@
+[Unit]
+Description=Verum web
+Requires=verum-db.service
+After=verum-db.service
+
+[Container]
+ContainerName=verum-web
+Image=localhost/verum:prod
+Network=host
+EnvironmentFile=/root/.config/verum/auth.env
+EnvironmentFile=/root/.config/verum/app.env
+Volume=verum-storage:/rails/storage
+
+
+[Service]
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

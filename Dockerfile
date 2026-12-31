@@ -205,6 +205,9 @@ COPY --from=build --chown=1000:1000 /rails/tmp /rails/tmp
 ARG SOURCE_COMMIT=unknown
 RUN printf '%s\n' "$SOURCE_COMMIT" > REVISION
 
+# Podman gives COPY --chown to a folder's contents but not the folder itself.
+RUN chown 1000:1000 db log storage tmp
+
 USER 1000:1000
 
 # Entrypoint prepares the database.
