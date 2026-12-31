@@ -11,7 +11,7 @@ Passive time tracking for building with AI. AGPL-3.0. The name is a placeholder.
 5. `submit` shows you everything first, then uploads one project.
 6. The server has an open model rate whether your next prompt shows engagement. The AI gives a verdict, never minutes. The server does not keep the text.
 
-The timeline also counts **hands-on work**: keyboard or mouse activity in a coding tool, bridging pauses up to 60 seconds. It guesses the project from the nearest AI exchange, and these rows cannot be submitted yet.
+The timeline also counts **hands-on work**: keyboard or mouse activity in a coding tool, bridging pauses up to 30 seconds. AI reading time also needs these signs of you, so sitting AFK does not count. It guesses the project from the nearest AI exchange, and these rows cannot be submitted yet.
 
 ## Run it
 

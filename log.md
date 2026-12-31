@@ -7,3 +7,4 @@ Untested: real AI rating, a real submission of your own work, long recordings, s
 
 Same day: rating now uses an open model through Ollama (tested on the AI PC with qwen3.6:35b-a3b on two made-up exchanges: 12 to 15 s each, 32k context). `adduser` saves the config.
 First real test: hands-on work was missing. Added it to the local timeline; submitting it is still to do.
+Timed session: 10.5 min by hand, 13.2 tracked. Cause: AFK with Claude in front counted as reading. Fixed, pause now 30 s. Check on a new session.

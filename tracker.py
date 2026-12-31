@@ -84,14 +84,16 @@ def all_blocks(settings, days):
 
 def write_timeline(settings, days):
     rows, spans, blocks = [], [], all_blocks(settings, days)
+    since = time.time() - days * 86400
+    segments = [s for s in lines(ACTIVITY) if s["end"] >= since]
     for b in blocks:
         seconds, why = core.count(b)
-        spans.append((b["next_at"] - seconds, b["next_at"]))
+        placed = core.place(segments, b, seconds)
+        spans += placed
+        seconds = sum(end - start for start, end in placed)
         cells = [datetime.fromtimestamp(b["next_at"]).strftime("%a %d %H:%M"), b["project"],
                  f"{seconds / 60:.1f}", why, b["text"]["next_prompt"][:60], b["id"]]
         rows.append((b["next_at"], cells))
-    since = time.time() - days * 86400
-    segments = [s for s in lines(ACTIVITY) if s["end"] >= since]
     ai_spans = list(spans)
     for span in core.work_spans(segments):
         for start, end in core.subtract(span, ai_spans):

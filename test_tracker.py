@@ -62,6 +62,15 @@ class Rules(unittest.TestCase):
         block = core.make_block(self.e, segments(self.e, scroll=False))
         self.assertEqual(core.count(block)[0], 0)
 
+    def test_afk_in_the_tool_is_not_reading(self):
+        start, end = self.e.replied_at, self.e.next_at
+        seg = {"front": "tool", "typing": False, "scroll": False, "active": False}
+        away = [{**seg, "start": start, "end": end - 20},
+                {**seg, "start": end - 20, "end": end, "active": True, "scroll": True}]
+        block = core.make_block(self.e, away)
+        self.assertEqual(core.count(block)[0], 20)
+        self.assertEqual(core.place(away, block, 20), [(block["next_at"] - 20, block["next_at"])])
+
     def test_unrecorded_time_is_not_counted(self):
         self.assertEqual(core.count(core.make_block(self.e, []))[0], 0)
 

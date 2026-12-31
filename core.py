@@ -10,7 +10,7 @@ READ_WPM = 100  # deliberately slow, so careful readers are not punished
 TYPE_WPM = 20
 SHORT_REPLY_WORDS = 150  # fits on screen, so no scrolling is expected
 MAX_RESPOND_SECONDS = 600
-THINKING_GAP_SECONDS = 60  # a pause this short, without leaving the tool, is still work
+THINKING_GAP_SECONDS = 30  # a pause this short, without leaving the tool, is still work
 METRICS = ("id", "project", "replied_at", "next_at", "reply_words", "next_words",
            "measured", "tool_s", "typing_s", "scrolled", "text_hash")
 
@@ -21,7 +21,7 @@ def digest(value):
 
 def measure(segments, start, end):
     """Summarise recorded activity between two times."""
-    covered = tool = typing = 0.0
+    covered = typing = 0.0
     scrolled = False
     for s in segments:
         overlap = min(end, s["end"]) - max(start, s["start"])
@@ -29,9 +29,10 @@ def measure(segments, start, end):
             continue
         covered += overlap
         if s["front"] == "tool":
-            tool += overlap
             typing += overlap if s["typing"] else 0
             scrolled = scrolled or s["scroll"]
+    # A tool in front is not enough: there must be signs of you, or AFK time counts.
+    tool = sum(b - a for a, b in attended(segments, start, end))
     measured = end > start and covered >= 0.8 * (end - start)
     return {"measured": measured, "tool_s": round(tool, 1),
             "typing_s": round(typing, 1), "scrolled": scrolled}
@@ -98,6 +99,23 @@ def work_spans(segments):
                 spans.append([s["start"], s["end"]])
             left = False
     return [tuple(span) for span in spans]
+
+
+def attended(segments, start, end):
+    """The hands-on stretches that fall between two times."""
+    return [(max(a, start), min(b, end)) for a, b in work_spans(segments) if a < end and b > start]
+
+
+def place(segments, block, seconds):
+    """Put a block's counted seconds on real attended moments, latest first."""
+    spans = []
+    for a, b in reversed(attended(segments, block["replied_at"], block["next_at"])):
+        if seconds <= 0:
+            break
+        a = max(a, b - seconds)
+        seconds -= b - a
+        spans.append((a, b))
+    return spans
 
 
 def subtract(span, taken):
