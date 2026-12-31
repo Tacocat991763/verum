@@ -44,6 +44,8 @@ def write_config(server, key):
         parser.add_section("settings")
     parser.set("settings", "api_url", api_url(server))
     parser.set("settings", "api_key", key)
+    # Otherwise the plugin also reads AI tools' logs, weeks back, and uploads them unasked.
+    parser.set("settings", "sync_ai_disabled", "true")
     path.touch(mode=0o600)
     path.chmod(0o600)
     with open(path, "w") as f:

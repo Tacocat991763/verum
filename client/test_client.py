@@ -157,6 +157,7 @@ class EditorConfigTest(unittest.TestCase):
 
             self.assertEqual(editor.current_url(), "https://verum.test/api/hackatime/v1")
             self.assertEqual(editor.read().get("settings", "exclude"), "secret%project")
+            self.assertEqual(editor.read().get("settings", "sync_ai_disabled"), "true")
             backup = path.with_name(".wakatime.cfg.bak")
             self.assertIn("old", backup.read_text())
             self.assertEqual(path.stat().st_mode & 0o777, 0o600)
