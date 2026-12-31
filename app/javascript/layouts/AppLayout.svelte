@@ -19,7 +19,7 @@
   let navOpen = $state(false);
   let logoutOpen = $state(false);
 
-  const showSidebar = $derived(layout.nav.user_present && !layout.hide_sidebar);
+  const showSidebar = $derived(!layout.hide_sidebar);
 
   usePoll(
     untrack(() => layout.currently_hacking?.interval || 30000),

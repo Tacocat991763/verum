@@ -10,7 +10,6 @@ import sys
 import threading
 import time
 import webbrowser
-from datetime import datetime
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -297,7 +296,7 @@ class App(Gtk.Window):
             return self.message("Nothing to submit yet. Record some work first.")
         payload = tracker.prepare(project if project in projects else projects[0])
         self.preview = payload  # uploaded as it is, whatever gets recorded meanwhile
-        shown = [{**b, "when": datetime.fromtimestamp(b["next_at"]).strftime("%A %H:%M")} for b in payload["blocks"]]
+        shown = tracker.cards(payload["blocks"])
         self.show_page("submit", {"projects": projects, "payload": {**payload, "blocks": shown}})
 
     def upload(self, project, repo, drop):
@@ -315,7 +314,8 @@ class App(Gtk.Window):
             else:
                 self.show_page("home", None)
                 seconds, flagged = result
-                self.message(f"Uploaded {seconds / 60:.1f} minutes. {flagged} blocks flagged.")
+                self.message(f"Uploaded {seconds / 60:.1f} minutes. The number can change once rated."
+                         + (f" {flagged} flagged for review." if flagged else ""))
 
         self.background(lambda: tracker.upload(tracker.config(), payload), done)
 

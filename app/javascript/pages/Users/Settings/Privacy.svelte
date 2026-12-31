@@ -159,6 +159,11 @@
   {/if}
 </SectionCard>
 
+<p class="text-sm text-muted">
+  Building your own app on Verum?
+  <a class="underline" href="/oauth/applications">Manage your OAuth apps</a>.
+</p>
+
 <SectionCard
   id="user_api_key"
   title="API Key"

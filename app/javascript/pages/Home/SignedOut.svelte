@@ -86,7 +86,7 @@
       <span
         class="rounded-full border border-white bg-surface/60 px-4 py-1 text-sm"
       >
-        Early version · open source (AGPLv3)
+        Early version · invite only · open source (AGPLv3)
       </span>
       <h1
         class="my-6 text-[clamp(42px,8vw,84px)] font-extrabold leading-[1.05] tracking-tight"
@@ -118,7 +118,7 @@
     <section id="how" class="py-16">
       <h2 class="mb-2 text-3xl font-bold">Every minute has a reason</h2>
       <p class="mb-8 max-w-2xl text-secondary">
-        An example of the timeline we're designing. The agent's solo work isn't
+        An example of how a session is counted. The agent's solo work isn't
         yours. Reading, testing and steering it is.
       </p>
       <div class={card}>
@@ -152,7 +152,7 @@
 
     <section id="privacy" class="py-16">
       <h2 class="mb-2 text-3xl font-bold">You see it before it leaves</h2>
-      <p class="mb-8 text-secondary">These are the rules we're building to.</p>
+      <p class="mb-8 text-secondary">What happens to your data.</p>
       <div class="grid gap-5 md:grid-cols-3">
         {#each privacy as item (item.title)}
           <div class={card}>

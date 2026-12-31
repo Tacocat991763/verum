@@ -2,7 +2,6 @@ class FlavorText
   def self.same_user
     [
       "it u!",
-      "it's yUwU",
       "uwu",
       "hey there",
       "look familiar?",
@@ -199,7 +198,6 @@ class FlavorText
 
   def self.rare_motto
     [
-      "i don't care what everyone else says, you're not that dumb",
       "<a href='https://github.com/Tacocat991763/verum/tree/verum-hackatime' target='_blank'>open source!</a>".html_safe,
       "kill time, don't let it kill you",
       "kill time, before it kills you",
@@ -213,7 +211,6 @@ class FlavorText
   def self.conditional_mottos(user)
     r = []
 
-    r << "quit slacking off!" if user.slack_uid.present?
     r << "in the nick of time!" if %w[nick nicholas nickolas].include?(user.display_name)
     r << "just-in time!" if %w[justin justine].include?(user.display_name)
 

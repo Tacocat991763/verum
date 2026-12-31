@@ -148,6 +148,16 @@ def unsent_hands(settings, days=7):
             if project != "unknown" and f"{start:.1f}:{end:.1f}" not in done]
 
 
+def cards(blocks):
+    """Copies of blocks with what the submit screen shows. The originals are what gets sent."""
+    shown = []
+    for b in blocks:
+        seconds, why = core.count(b)
+        shown.append({**b, "when": datetime.fromtimestamp(b["next_at"]).strftime("%a %d %b %H:%M"),
+                      "minutes": round(seconds / 60, 1), "why": why})
+    return shown
+
+
 def timeline(settings, days):
     """Return (rows, counted seconds, exchanges left out because nothing was recorded)."""
     rows, spans, blocks, unrecorded = [], [], all_blocks(settings, days), 0
@@ -162,14 +172,14 @@ def timeline(settings, days):
         spans += placed
         seconds = sum(end - start for start, end in placed)
         cells = [datetime.fromtimestamp(b["next_at"]).strftime("%a %d %H:%M"), b["project"],
-                 f"{seconds / 60:.1f}", why, b["text"]["next_prompt"][:60], b["id"]]
+                 f"{seconds / 60:.1f}", why, b["text"]["next_prompt"][:60]]
         rows.append((b["next_at"], cells))
     ai_spans = list(spans)
     for start, end, project in hands_on(segments, blocks, ai_spans):
         spans.append((start, end))
         when = f"{datetime.fromtimestamp(start):%a %d %H:%M} to {datetime.fromtimestamp(end):%H:%M}"
         rows.append((end, [when, project, f"{(end - start) / 60:.1f}",
-                           "Hands-on work (project is a guess).", "", ""]))
+                           "Hands-on work (project is a guess).", ""]))
     rows = [cells for _, cells in sorted(rows, key=lambda r: r[0], reverse=True)]
     return rows, core.union_seconds(spans), unrecorded
 
@@ -179,6 +189,8 @@ def write_timeline(settings, days):
     table = "".join("<tr>" + "".join(f"<td>{html.escape(c)}</td>" for c in cells) + "</tr>" for cells in rows)
     left_out = (f"<p>{unrecorded} AI exchanges happened while Verum was not recording, "
                 "so they count nothing and are not listed.</p>" if unrecorded else "")
+    if not rows:
+        left_out += f"<p>Nothing counted in the last {days} days. Start recording, then work as usual.</p>"
     page = DATA / "timeline.html"
     # Written aside and moved into place, so an open browser never reads half a page.
     draft = DATA / f"timeline.{os.getpid()}.{time.monotonic_ns()}.tmp"
@@ -187,9 +199,10 @@ def write_timeline(settings, days):
         "<title>Your timeline</title><style>body{font-family:system-ui,sans-serif;margin:2em auto;"
         "max-width:60em;padding:0 1em;color:#10213f;background:#eef7ff}table{width:100%;border-collapse:collapse;"
         "background:#fff}td,th{border-bottom:1px solid #dbe6f5;padding:8px 10px;text-align:left;vertical-align:top}</style>"
-        f"<h1>{seconds / 60:.1f} minutes counted (provisional)</h1>"
-        f"<p>Last {days} days. This page stays on your computer.</p>{left_out}<table>"
-        "<tr><th>When<th>Project<th>Minutes<th>Why<th>Your next prompt<th>Block id</tr>"
+        f"<h1>{int(seconds) // 3600}h {int(seconds) % 3600 // 60}m counted in the last {days} days</h1>"
+        "<p>Provisional means no rating yet, so the number can go down. "
+        f"This page stays on your computer.</p>{left_out}<table>"
+        "<tr><th>When<th>Project<th>Minutes<th>Why<th>Your next prompt</tr>"
         + table + "</table>")
     draft.replace(page)
     return page, seconds, len(rows)

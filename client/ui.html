@@ -154,28 +154,42 @@
     $("kept").textContent = confirming ? `Send ${what} of ${payload.project} to ${state.server}? ${state.kept}` : state.kept;
   }
 
+  const paint = () => [...$("blocks").children].forEach((card) => card.paint());
+
   function blockCard(block) {
     const card = el("div", "", "card block");
     const head = el("div", "", "block-head");
     const words = el("div");
-    words.append(el("p", block.when, "when"), el("p", block.text.next_prompt, "said"));
+    const title = el("p", "", "said");
+    words.append(el("p", `${block.when} · ${block.minutes} min`, "when"), title, el("p", block.why, "when"));
     const box = Object.assign(el("input"), { type: "checkbox", checked: !leftOut.has(block.id), title: "Include this block" });
     box.setAttribute("aria-label", "Include this block");
     box.onchange = () => {
       box.checked ? leftOut.delete(block.id) : leftOut.add(block.id);
       card.classList.toggle("off", !box.checked);
+      paint();
       footer(false);
     };
     head.append(box, words);
     const details = el("details");
     details.append(el("summary", "Read everything it sends"));
-    const part = (title, body) => details.append(el("h3", title), el("pre", body));
-    part("Your prompt", block.text.prompt);
-    part("The reply", block.text.reply);
-    part("Your next prompt", block.text.next_prompt);
-    block.text.history.forEach(([asked, answered]) => part("Earlier exchange", `${asked}\n---\n${answered}`));
-    const { text, when, ...measured } = block;
-    part("Measurements", JSON.stringify({ ...measured, project: payload.project, git: payload.git }, null, 2));
+    const body = el("div");
+    details.append(body);
+    // Redrawn on every tick box, so what you read is what gets sent.
+    card.paint = () => {
+      const gone = new Set(payload.blocks.filter((b) => leftOut.has(b.id))
+        .flatMap((b) => [b.text.prompt, b.text.reply, b.text.next_prompt]).filter(Boolean).map((m) => m.slice(0, 2000)));
+      const kept = (m) => !leftOut.has(block.id) && gone.has(m.slice(0, 2000)) ? "[left out]" : m;
+      const part = (heading, text) => [el("h3", heading), el("pre", text)];
+      title.textContent = kept(block.text.next_prompt);
+      body.replaceChildren(
+        ...part("Your prompt", kept(block.text.prompt)),
+        ...part("The reply", kept(block.text.reply)),
+        ...part("Your next prompt", kept(block.text.next_prompt)),
+        ...block.text.history.flatMap(([asked, answered]) => part("Earlier exchange", `${kept(asked)}\n---\n${kept(answered)}`)));
+      const { text, when, minutes, why, ...measured } = block;
+      body.append(...part("Numbers sent", JSON.stringify({ ...measured, project: payload.project, git: payload.git }, null, 2)));
+    };
     card.append(head, details);
     return card;
   }
@@ -183,7 +197,7 @@
   const views = {
     state(next) {
       state = next;
-      $("account").textContent = state.connected ? state.server.replace(/^https?:\/\//, "") : "Not signed in";
+      $("account").textContent = state.connected ? "Signed in" : "Not signed in";
       const signedOut = !state.connected && !state.recording;
       $("account").hidden = signedOut;
       $("welcome").hidden = !signedOut;
@@ -192,20 +206,23 @@
       $("connect").textContent = state.connecting ? "Waiting for your browser…" : "Sign in with Hack Club";
       $("record").textContent = state.recording ? "Stop recording" : "Start recording";
       $("status").className = state.recording ? "status live" : "status";
-      $("status-text").textContent = state.recording ? `Recording for ${state.minutes} min` : "Not recording";
+      $("status-text").textContent = state.recording ? `Recording AI and coding tools · ${state.minutes} min` : "Not recording";
       $("total").textContent = state.total;
+      $("again").disabled = state.connecting;
+      $("again").textContent = state.connecting ? "Waiting for your browser…" : "Sign in again";
       $("dashboard").hidden = !state.dashboard; // app.py has a Dashboard tab instead
       $("editor-card").hidden = state.editor === "none";
       $("editor").disabled = state.editor === "adding";
-      $("editor").textContent = { on: "Editor tracking is on · set up again", adding: "Setting up… check your browser", off: "Track my editor" }[state.editor] ?? "";
+      $("editor").textContent = { on: "Editor key saved · set up again", adding: "Setting up… check your browser", off: "Track my editor" }[state.editor] ?? "";
       if (payload) footer(!$("confirm").hidden);
     },
     submit(next) {
       payload = next.payload;
       $("project").replaceChildren(...next.projects.map((name) => new Option(name, name, false, name === payload.project)));
       $("blocks").replaceChildren(...payload.blocks.map(blockCard));
+      paint();
       $("hands").hidden = !handsOn();
-      $("hands").textContent = `Also ${handsOn().toFixed(1)} min of hands-on work in coding tools. Only its start and end times are sent.`;
+      $("hands").textContent = `Also ${handsOn().toFixed(1)} min of hands-on work: time you were active in a coding tool without an AI reply. Only its start and end times are sent.`;
       $("home").hidden = true;
       $("submit").hidden = false;
       footer(false);

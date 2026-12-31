@@ -19,18 +19,6 @@ leaderboards:
   description: Who's coding the most today and this week, worldwide and in your country.
   path: /leaderboards
   background: "#ffe7a3"
-extensions:
-  title: Extensions | Verum
-  headline: Extensions
-  description: Desktop apps, pets and Slack bots built on Hackatime by the community.
-  path: /extensions
-  background: "#e4d7ff"
-wakatime_alternative:
-  title: WakaTime Alternative - Free & Open Source Coding Time Tracker | Verum
-  headline: The free WakaTime alternative
-  description: Every feature unlocked, no paid plans and fully open source. Works with your existing WakaTime plugins.
-  path: /wakatime-alternative
-  background: "#ffd6cc"
 api_docs:
   title: API Reference | Verum
   headline: API Reference

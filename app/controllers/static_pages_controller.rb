@@ -1,7 +1,7 @@
 class StaticPagesController < InertiaController
   include DashboardData
 
-  layout "inertia", only: %i[index wakatime_alternative]
+  layout "inertia", only: %i[index]
 
   def index
     if current_user
@@ -59,13 +59,12 @@ class StaticPagesController < InertiaController
 
   def currently_hacking_count = render(json: { count: Cache::CurrentlyHackingCountJob.perform_now[:count] })
 
-  def wakatime_alternative
-    use_og_page(:wakatime_alternative)
-    @meta_keywords = "wakatime alternative, free time tracker, coding time tracker, open source wakatime, hackatime, developer analytics, programming stats"
-    render inertia: "WakatimeAlternative", props: { page_title: @page_title }
-  end
-
   private
+
+  # Signed-out visitors get the landing page without the sidebar.
+  def inertia_layout_props
+    current_user ? super : super.merge(hide_sidebar: true)
+  end
 
   def signed_in_props
     dashboard_stats = initial_dashboard_stats_prop

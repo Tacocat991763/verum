@@ -31,9 +31,7 @@
     `group flex min-h-10 w-full items-center justify-between rounded-lg px-3 py-2 text-sm transition-[background-color,color,box-shadow,transform] duration-150 ease-[cubic-bezier(0.2,0,0,1)] active:scale-[0.96] ${active ? "nav-link-active bg-primary text-on-primary font-bold" : "text-surface-content hover:bg-darkless hover:text-primary hover:shadow-[0_1px_0_rgba(255,255,255,0.06)]"}${tool ? ` ${tool}` : ""}`;
 
   const cacheFor = (link: NavLink): string | [string, string] =>
-    link.label === "Docs" || link.label === "Extensions"
-      ? "10m"
-      : ["0s", "30s"];
+    link.label === "Docs" ? "10m" : ["0s", "30s"];
 
   const adminSections = $derived([
     { links: nav.dev_links, tool: "dev-tool" },

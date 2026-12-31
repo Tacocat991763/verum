@@ -19,7 +19,7 @@
         size="lg"
         class="w-full md:w-auto shrink-0"
       >
-        Let&apos;s setup Verum! Click me :D
+        Set up Verum
       </Button>
     </div>
   </div>

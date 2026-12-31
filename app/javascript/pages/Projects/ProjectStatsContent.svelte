@@ -49,7 +49,7 @@
       label="Top Category"
       value={topKey(category_stats).replace(/^Ai coding$/, "AI Coding")}
     />
-    <StatCard label="Days Active" value={`${daysActive} days active`} />
+    <StatCard label="Days Active" value={`${daysActive}`} />
   </div>
 
   {#if file_stats.length > 0}

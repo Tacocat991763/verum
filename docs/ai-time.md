@@ -25,7 +25,7 @@ The recorder also has experimental readers for these tools. None has had a full 
 
 The recorder looks for the logs of all these tools on your computer, without changing them. You do not need to choose one.
 
-AI websites in a browser are not tracked. Uploading the recorder's hands-on time (work without an AI exchange) is not built either. It appears only in your local timeline.
+AI websites in a browser are not tracked. The recorder also uploads hands-on time (work without an AI exchange) when it can tell which project it belongs to.
 
 ## What you need
 

@@ -54,7 +54,10 @@
 </div>
 
 {#if blocks.length === 0}
-  <p class="text-muted">Nothing submitted from the recorder yet.</p>
+  <p class="text-muted">
+    Nothing submitted from the recorder yet.
+    <a class="underline" href="/docs/ai-time">How to track AI time</a>.
+  </p>
 {:else}
   <div class="overflow-x-auto">
     <table class="w-full text-sm text-left">

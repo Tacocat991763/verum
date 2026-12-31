@@ -122,10 +122,14 @@
           : valueKey === "top_category"
             ? capitalize(data[valueKey])
             : data[valueKey]) || fallback}
-        subtitle={data[singularKey] ? "obviously" : ""}
       />
     {/each}
   </div>
+
+  <p class="text-sm text-muted">
+    Total time and project durations include time from the recorder. The other
+    cards and charts show editor time only.
+  </p>
 
   <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 w-full">
     {#if projectEntries.length > 1}
@@ -134,7 +138,6 @@
           title="Project Durations"
           entries={projectEntries}
           empty_message="No data yet."
-          useLogScale
         />
       </div>
     {/if}

@@ -82,15 +82,12 @@ class InertiaController < ApplicationController
         inertia_link("Projects", my_projects_path, active: request.path.start_with?("/my/projects")),
         inertia_link("AI time", my_ai_time_path, active: helpers.current_page?(my_ai_time_path)),
         inertia_link("Docs", "/docs", active: request.path.start_with?("/docs"), inertia: false),
-        inertia_link("Extensions", extensions_path, active: helpers.current_page?(extensions_path)),
         inertia_link("Settings", my_settings_path, active: request.path.start_with?("/my/settings")),
-        inertia_link("My OAuth Apps", oauth_applications_path, active: helpers.current_page?(oauth_applications_path) || request.path.start_with?("/oauth/applications")),
         { label: "Logout", action: "logout" }
       ]
     else
       links += [
-        inertia_link("Docs", "/docs", active: request.path.start_with?("/docs"), inertia: false),
-        inertia_link("Extensions", extensions_path, active: helpers.current_page?(extensions_path))
+        inertia_link("Docs", "/docs", active: request.path.start_with?("/docs"), inertia: false)
       ]
     end
 

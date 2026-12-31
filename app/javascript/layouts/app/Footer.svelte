@@ -1,5 +1,4 @@
 <script lang="ts">
-  import plur from "plur";
   import type { Footer } from "../../types";
   import { sessions } from "../../api";
 
@@ -12,29 +11,6 @@
   } = $props();
 
   const stopImpersonatingPath = sessions.stopImpersonating.path();
-
-  const latinPhrases = [
-    "carpe diem",
-    "nemo sine vitio est",
-    "docendo discimus",
-    "per aspera ad astra",
-    "ex nihilo nihil",
-    "aut viam inveniam aut faciam",
-    "semper ad mellora",
-    "soli fortes, una fortiores",
-    "nulla tenaci invia est via",
-    "nihil boni sine labore",
-  ];
-
-  const graphTitle = (hourIndex: number, users: number) => {
-    const hoursAgo = hourIndex + 1;
-    const phrase = latinPhrases[(hoursAgo + users) % latinPhrases.length];
-    return `${hoursAgo} ${plur("hour", hoursAgo)} ago, ${users} ${plur("person", users)} logged time. '${phrase}.'`;
-  };
-
-  const statsText = $derived(
-    `${footer.heartbeat_recent_count} ${plur("heartbeat", footer.heartbeat_recent_count)} (${footer.heartbeat_recent_imported_count} imported) in the past 24 hours.${footer.query_stats ? ` (DB: ${footer.query_stats.count} ${plur("query", footer.query_stats.count)}, ${footer.query_stats.cache_count} cached)` : ""}`,
-  );
 </script>
 
 <footer
@@ -42,12 +18,11 @@
 >
   <div class="container mx-auto">
     <p class="brightness-60 hover:brightness-100 transition-all duration-200">
-      Build <a
+      Verum is <a
         href={footer.commit_link}
         class="text-inherit underline opacity-80 hover:opacity-100 transition-opacity duration-200"
-        >{footer.git_version}</a
-      >
-      from {footer.server_start_time_ago} ago. {statsText}
+        >open source</a
+      >.
     </p>
     {#if showStopImpersonating}
       <a
@@ -56,14 +31,5 @@
         >Stop impersonating</a
       >
     {/if}
-  </div>
-  <div class="mt-4 flex flex-row gap-2">
-    {#each footer.active_users_graph as hour, i}
-      <div
-        class="min-w-2.5 grow bg-white opacity-10"
-        title={graphTitle(i, hour.users)}
-        style={`height: ${hour.height}px`}
-      ></div>
-    {/each}
   </div>
 </footer>

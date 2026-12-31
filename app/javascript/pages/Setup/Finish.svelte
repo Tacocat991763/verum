@@ -61,7 +61,13 @@
   >
     <img src="/images/emojis/ms-tada.svg" alt="" class="mx-auto mb-3 size-12" />
     <h1 class="mb-2 text-lg font-semibold">You're all set!</h1>
-    <p class="mb-8 text-sm">Verum is configured and tracking your code.</p>
+    <p class="mb-4 text-sm">
+      Time from your editor shows up on your dashboard once it arrives.
+    </p>
+    <p class="mb-8 text-sm">
+      Working with an AI? Its time needs the Verum recorder.
+      <a class="underline" href="/docs/ai-time">How to track AI time</a>.
+    </p>
 
     <div
       class="mb-8 rounded-xl border border-yellow/40 bg-yellow/10 p-6 text-left text-surface-content"

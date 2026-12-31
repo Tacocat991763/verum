@@ -44,7 +44,6 @@ Rails.application.routes.draw do
   post "/oauth/applications/:id/rotate_secret", to: "doorkeeper/applications#rotate_secret", as: :rotate_secret_oauth_application, export: true
   root "static_pages#index", export: true
 
-  resources :extensions, only: [ :index ], export: true
 
   constraints AdminLevelConstraint.new(:ultraadmin) do
     mount GoodJob::Engine => "good_job"
@@ -389,7 +388,6 @@ Rails.application.routes.draw do
 
   # SEO routes
   get "/sitemap.xml", to: "sitemap#sitemap", defaults: { format: "xml" }
-  get "/wakatime-alternative", to: "static_pages#wakatime_alternative"
 
   # fuck ups
   match "/400", to: "errors#bad_request", via: :all
