@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Record activity on KDE Wayland: front app category, input yes/no, mouse use.
 
-No keyboard device is opened and no app name is stored. Browser window titles are
-checked inside KWin and only the answer comes out, so titles are never saved.
+No keyboard device is opened. The front window's app and title are held in memory
+just long enough for core.categorize to sort them, and are never saved.
 """
 import json
 import os
@@ -15,19 +15,11 @@ import tempfile
 import time
 from pathlib import Path
 
+import core
+
 IDLE_MS = 2000
-MARK = "TRACKERFRONT "
+INTERFACE = "dev.tracker.Front"
 SCRIPT_NAME = "tracker-front"
-BROWSERS = ["firefox", "librewolf", "chrom", "brave", "vivaldi", "opera", "microsoft-edge", "zen"]
-# A page matches if its title has a project folder name, or two words from recent prompts.
-MATCH_JS = """
-function matches(title, names, words) {
-    const t = title.toLowerCase();
-    if (t.includes("private browsing") || t.includes("incognito")) return false;
-    const found = new Set(t.split(/[^a-z0-9]+/));
-    return names.some(n => found.has(n)) || words.filter(w => found.has(w)).length >= 2;
-}
-"""
 
 
 def wire_string(text):
@@ -120,32 +112,22 @@ def read_mouse(mice, fd):
 
 
 class FrontWatcher:
-    """A temporary KWin script that reports only 'tool', 'research', 'other' or 'unknown'."""
+    """The KDE part: learn the front window's app and title. core.categorize does the rest.
+
+    A temporary KWin script sends them over the session bus, where dbus-monitor picks
+    them up. Nothing goes through the system log. Windows and macOS need their own
+    version of this class.
+    """
 
     def __init__(self, tool_apps, keywords=((), ())):
-        self.category, self.buffer = "unknown", ""
-        self.tool_apps, self.keywords, self.path = tool_apps, keywords, None
-        self.journal = subprocess.Popen(["journalctl", "--user", "-f", "-n0", "-o", "cat"],
-                                        stdout=subprocess.PIPE)
-        time.sleep(0.3)
-        self.load()
-
-    def load(self):
-        names, words = self.keywords
-        source = MATCH_JS + f"""
-const tools = {json.dumps([a.lower() for a in self.tool_apps])};
-const browsers = {json.dumps(BROWSERS)};
-const names = {json.dumps(list(names))};
-const words = {json.dumps(list(words))};
-function category(w) {{
-    const c = w && w.resourceClass ? String(w.resourceClass).toLowerCase() : "";
-    if (!c) return "unknown";
-    if (tools.some(t => c.includes(t))) return "tool";
-    if (browsers.some(b => c.includes(b)) && matches(String(w.caption), names, words)) return "research";
-    return "other";
-}}
+        self.tool_apps, self.keywords = tool_apps, keywords
+        self.window, self.category, self.buffer, self.pending = ("", ""), "unknown", "", None
+        self.monitor = subprocess.Popen(
+            ["dbus-monitor", "--session", f"interface='{INTERFACE}'"], stdout=subprocess.PIPE)
+        source = f"""
 function report(w) {{
-    console.info("{MARK}" + category(w));
+    callDBus("org.freedesktop.DBus", "/tracker", "{INTERFACE}", "Window",
+             w ? String(w.resourceClass) : "", w ? String(w.caption).replace(/\\s+/g, " ") : "");
 }}
 function watch(w) {{
     if (w) w.captionChanged.connect(() => {{ if (w === workspace.activeWindow) report(w); }});
@@ -155,11 +137,10 @@ workspace.windowAdded.connect(watch);
 workspace.windowActivated.connect(report);
 report(workspace.activeWindow);
 """
-        if self.path:
-            os.unlink(self.path)
         with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False) as f:
             f.write(source)
         self.path = f.name
+        time.sleep(0.3)
         self.kwin("unloadScript", SCRIPT_NAME)
         self.kwin("loadScript", self.path, SCRIPT_NAME)
         self.kwin("start")
@@ -170,20 +151,27 @@ report(workspace.activeWindow);
                        check=True, capture_output=True)
 
     def read(self):
-        self.buffer += os.read(self.journal.stdout.fileno(), 65536).decode(errors="replace")
+        self.buffer += os.read(self.monitor.stdout.fileno(), 65536).decode(errors="replace")
         *lines, self.buffer = self.buffer.split("\n")
         for line in lines:
-            if MARK in line:
-                self.category = line.split(MARK)[1].strip()
+            if line.startswith("method call") and line.endswith("member=Window"):
+                self.pending = []
+            elif self.pending is not None and line.startswith('   string "'):
+                self.pending.append(line[len('   string "'):-1])
+                if len(self.pending) == 2:
+                    self.window, self.pending = tuple(self.pending), None
+                    self.sort()
+
+    def sort(self):
+        self.category = core.categorize(*self.window, self.tool_apps, self.keywords)
 
     def update(self, keywords):
-        if keywords != self.keywords:
-            self.keywords = keywords
-            self.load()
+        self.keywords = keywords
+        self.sort()
 
     def close(self):
         self.kwin("unloadScript", SCRIPT_NAME)
-        self.journal.terminate()
+        self.monitor.terminate()
         os.unlink(self.path)
 
 
@@ -207,11 +195,11 @@ def record(activity_file, tool_apps, on_tick=lambda: None, seconds=None, keyword
 
     try:
         while seconds is None or time.time() - started < seconds:
-            ready, _, _ = select.select([idle.sock, front.journal.stdout, *mice], [], [], 0.2)
+            ready, _, _ = select.select([idle.sock, front.monitor.stdout, *mice], [], [], 0.2)
             for source in ready:
                 if source is idle.sock:
                     idle.read()
-                elif source is front.journal.stdout:
+                elif source is front.monitor.stdout:
                     front.read()
                 else:
                     data = read_mouse(mice, source)

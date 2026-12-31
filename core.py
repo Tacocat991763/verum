@@ -13,6 +13,8 @@ SHORT_REPLY_WORDS = 150  # fits on screen, so no scrolling is expected
 MAX_RESPOND_SECONDS = 600
 THINKING_GAP_SECONDS = 30  # a pause this short, without leaving the tool, is still work
 WORKING = ("tool", "research")  # "research" is a browser page that matched the project
+BROWSERS = ("firefox", "librewolf", "chrom", "brave", "vivaldi", "opera", "msedge", "microsoft-edge",
+            "safari", "zen")
 STOPWORDS = set("""
 about after again all also and any are back because been before but can cant code could did does doing done dont file
 files find for from get going good got had has have help here home how into its just know let lets like look made
@@ -46,6 +48,24 @@ def keywords(prompts, limit=200):
             if len(words) < limit:
                 words[word] = True
     return sorted(names), sorted(words)
+
+
+def categorize(app, title, tool_apps, keywords):
+    """"tool", "research", "other" or "unknown" for a front window. The same on every system.
+
+    A browser page is research if its title has a project folder name, or two recent words.
+    """
+    app, title = app.lower(), title.lower()
+    if not app:
+        return "unknown"
+    if any(t.lower() in app for t in tool_apps):
+        return "tool"
+    if any(b in app for b in BROWSERS) and "private browsing" not in title and "incognito" not in title:
+        names, words = keywords
+        found = set(re.split(r"[^a-z0-9]+", title))
+        if found & set(names) or len(found & set(words)) >= 2:
+            return "research"
+    return "other"
 
 
 def measure(segments, start, end):

@@ -14,3 +14,6 @@ The tracker is called **Verum**.
 - Users send their hours to a program from the Verum dashboard.
 
 Things to settle then: the user approves each send and sees what the program gets, and the same hours cannot be claimed twice.
+
+## Later: Windows and macOS recorders
+The bounty needs both. Each needs its own front window, idle and mouse readers, tested on a real machine. Matching and counting are already portable.

@@ -1,8 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 import json
-import shutil
 import sqlite3
-import subprocess
 import tempfile
 import threading
 import time
@@ -11,7 +9,6 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-import capture
 import core
 import logs
 import server
@@ -101,14 +98,17 @@ class Rules(unittest.TestCase):
         self.assertEqual(names, ["arm", "robot"])
         self.assertEqual(words, ["router", "zenoh"])
 
-    @unittest.skipUnless(shutil.which("node"), "needs node to run the KWin matching code")
-    def test_title_matching(self):
-        titles = ["Zenoh router setup - Mozilla Firefox", "robot videos", "router reviews",
-                  "zenoh router (Private Browsing)"]
-        script = capture.MATCH_JS + (f"console.log(JSON.stringify({json.dumps(titles)}"
-                                     ".map(t => matches(t, ['robot'], ['router', 'zenoh']))));")
-        out = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True).stdout
-        self.assertEqual(json.loads(out), [True, True, False, False])
+    def test_only_matching_browser_pages_are_research(self):
+        def sort(app, title):
+            return core.categorize(app, title, ["konsole"], (["robot"], ["router", "zenoh"]))
+
+        self.assertEqual(sort("firefox", "Zenoh router setup - Mozilla Firefox"), "research")
+        self.assertEqual(sort("chrome.exe", "Robot videos"), "research")
+        self.assertEqual(sort("Safari", "router reviews"), "other")
+        self.assertEqual(sort("firefox", "zenoh router (Private Browsing)"), "other")
+        self.assertEqual(sort("org.kde.dolphin", "robot"), "other")
+        self.assertEqual(sort("org.kde.konsole", "anything"), "tool")
+        self.assertEqual(sort("", ""), "unknown")
 
     def test_filter(self):
         text, n = redact("a@b.co /home/sam/x password=hunter22 sk-abcdefghijklmnopqrstu 555-123-4567")
