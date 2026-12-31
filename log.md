@@ -57,3 +57,9 @@ Built rating by pull instead: deploy/rater.py asks the server for work over HTTP
 Tried locally with a stand-in model. Not deployed; rating machine not set up.
 
 Next: deploy, set VERUM_AI_WORKER_TOKEN, install the rater, see the 3 blocks rated.
+
+Day 1: rating script installed as a user service on train. Recorder split into shared
+code (capture.py) and KDE (kde.py). AI log check written in docs/ai-logs.md.
+
+Next: hand tracking test on Windows and Mac, access to the other AI tools, decide on
+the website's AI log upload.

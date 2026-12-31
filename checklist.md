@@ -6,11 +6,11 @@ Live site: https://verum.screaminbanana.hackclub.app (invite only). Code: the `v
 
 ## Next: one real run, start to finish
 
-- [ ] Open Verum from the app menu and sign in with Hack Club
-- [ ] Record 15 minutes of work with Claude Code
-- [ ] Upload it, reading the preview first
-- [ ] Start the tunnel to the AI PC and see the blocks get rated
-- [ ] See the time on the Dashboard's "AI time" page
+- [x] Open Verum from the app menu and sign in with Hack Club
+- [x] Record 15 minutes of work with Claude Code
+- [x] Upload it, reading the preview first
+- [x] Set up the rating machine and see the blocks get rated
+- [x] See the time on the Dashboard's "AI time" page
 - [ ] Click "Track my editor", restart VS Code and edit a file
 - [ ] See that editor time arrive on the dashboard
 

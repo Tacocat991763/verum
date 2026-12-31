@@ -12,6 +12,7 @@ import urllib.request
 from unittest import mock
 from urllib.parse import parse_qs, urlsplit
 
+import capture
 import core
 import editor
 import logs
@@ -162,6 +163,37 @@ class EditorConfigTest(unittest.TestCase):
             self.assertIn("old", backup.read_text())
             self.assertEqual(path.stat().st_mode & 0o777, 0o600)
             self.assertEqual(backup.stat().st_mode & 0o777, 0o600)
+
+
+class RecordLoop(unittest.TestCase):
+    """The shared loop, fed by a stand-in for a system's Watcher."""
+
+    def test_writes_what_the_watcher_saw_and_closes_it(self):
+        class Fake:
+            front, active, description, closed = "tool", True, "a stand-in", False
+
+            def wait(self, timeout):
+                time.sleep(timeout)
+                return True, True
+
+            def refresh(self):
+                pass
+
+            def close(self):
+                self.closed = True
+
+        watcher = Fake()
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "activity.jsonl")
+            capture.record(path, [], seconds=1.5, watcher=watcher)
+            with open(path) as f:
+                segment = json.loads(f.readline())
+        self.assertEqual([segment[k] for k in ("front", "scroll", "active", "typing")], ["tool", True, True, False])
+        self.assertTrue(watcher.closed)
+
+    def test_an_unsupported_system_is_told_so(self):
+        with self.assertRaises(SystemExit):
+            capture.open_watcher([], env={}, platform="win32")
 
 
 if __name__ == "__main__":
