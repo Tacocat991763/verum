@@ -124,7 +124,7 @@ class HCALinkPromptsControllerTest < ActionDispatch::IntegrationTest
       follow_redirect!
 
       messages = inertia.props.dig("layout", "nav", "flash").pluck("message")
-      assert messages.any? { |message| message.include?("already has its own Hackatime account") }, messages.inspect
+      assert messages.any? { |message| message.include?("already has its own Verum account") }, messages.inspect
     end
   end
 

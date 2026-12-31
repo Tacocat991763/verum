@@ -5,21 +5,21 @@ class OnboardingMailer < ApplicationMailer
     @user = user
     # mail(
     #   to: recipient_email,
-    #   subject: "Welcome to Hackatime!"
+    #   subject: "Welcome to Verum!"
     # )
   end
 
   def check_in(user, recipient_email:)
     @user = user
-    from_email = ENV.fetch("ONBOARDING_CHECK_IN_FROM_EMAIL", "Mahad Kalam <mahad@hackclub.com>")
-    reply_to = "hackatime@hackclub.com"
+    from_email = ENV.fetch("ONBOARDING_CHECK_IN_FROM_EMAIL", "Verum <verum@localhost>")
+    reply_to = ENV.fetch("SMTP_FROM_EMAIL", "verum@localhost")
 
     mail(
       to: recipient_email,
       from: from_email,
       cc: from_email,
       reply_to:,
-      subject: "How're you finding Hackatime?"
+      subject: "How're you finding Verum?"
     )
   end
 end

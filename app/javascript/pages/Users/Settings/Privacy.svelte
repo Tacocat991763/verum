@@ -38,8 +38,8 @@
     "Switching to an alternative",
     "Concerns about my data",
     "Don't see the need to track my time",
-    "Couldn't figure out how to install Hackatime",
-    "Hackatime is missing stats I want to see",
+    "Couldn't figure out how to install Verum",
+    "Verum is missing stats I want to see",
     "Something else",
   ];
 
@@ -77,7 +77,7 @@
 </script>
 
 <svelte:head>
-  <title>Privacy & Security · Settings | Hackatime</title>
+  <title>Privacy & Security · Settings | Verum</title>
 </svelte:head>
 
 <SectionCard
@@ -116,7 +116,7 @@
 <SectionCard
   id="authorized_applications"
   title="Authorized Applications"
-  description="Applications that have access to your Hackatime account."
+  description="Applications that have access to your Verum account."
   wide
 >
   {#if authorized_applications.length}

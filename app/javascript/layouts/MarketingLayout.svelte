@@ -10,7 +10,7 @@
     html.setAttribute("data-theme", DEFAULT_THEME);
     document
       .querySelector("meta[name='color-scheme']")
-      ?.setAttribute("content", "dark");
+      ?.setAttribute("content", "light");
     return () => {
       if (previousTheme) html.setAttribute("data-theme", previousTheme);
     };

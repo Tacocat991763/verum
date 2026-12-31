@@ -38,9 +38,9 @@
           <img
             src="/images/new-icon-rounded.png"
             class="w-12 h-12 rounded-lg"
-            alt="Hackatime"
+            alt="Verum"
           />
-          <span class="font-bold text-3xl tracking-tight">Hackatime</span>
+          <span class="font-bold text-3xl tracking-tight">Verum</span>
         </Link>
       </div>
 
@@ -67,16 +67,6 @@
   <p
     class="mx-auto w-full max-w-md pt-8 text-center text-secondary text-sm text-pretty"
   >
-    By signing in, you agree to the <a
-      class="text-primary"
-      href="https://hackclub.com/privacy-and-terms#hack-club-standard-terms-and-conditions"
-      >Terms of Service</a
-    >
-    and
-    <a
-      class="text-primary"
-      href="https://hackclub.com/privacy-and-terms#hack-club-privacy-notice"
-      >Privacy Policy</a
-    >.
+    <a class="underline" href="/#privacy">How your data is handled</a>
   </p>
 </div>

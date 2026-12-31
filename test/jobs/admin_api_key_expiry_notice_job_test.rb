@@ -28,7 +28,7 @@ class AdminApiKeyExpiryNoticeJobTest < ActiveSupport::TestCase
 
     mail = ActionMailer::Base.deliveries.last
     assert_equal [ "admin@example.com" ], mail.to
-    assert_equal "Your Hackatime admin API keys will be revoked on 25 December 2026", mail.subject
+    assert_equal "Your Verum admin API keys will be revoked on 25 December 2026", mail.subject
     body = mail.text_part.body.decoded
     assert_includes body, "Fraud tool (#{first.token_preview}...) on 25 December 2026 at 22:30 EST"
     assert_includes body, "Script (#{second.token_preview}...)"

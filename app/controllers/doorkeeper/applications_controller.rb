@@ -96,7 +96,7 @@ module Doorkeeper
 
     FORM_LABELS = {
       new: { component: "OAuthApplications/New", title_key: "doorkeeper.applications.new.title",
-             subheading: "Create a new OAuth application to integrate with Hackatime.",
+             subheading: "Create a new OAuth application to integrate with Verum.",
              form_mode: "new", form_method: "post" },
       edit: { component: "OAuthApplications/Edit", title_key: "doorkeeper.applications.edit.title",
               subheading_template: "Update the settings for %{name}.",
@@ -160,7 +160,7 @@ module Doorkeeper
     end
 
     def index_props
-      { page_title: "OAuth apps | Hackatime",
+      { page_title: "OAuth apps | Verum",
         applications: @applications.map { |a|
           { id: a.id, name: a.name, verified: a.verified?, confidential: a.confidential?,
             scopes: a.scopes.to_a.map(&:to_s), redirect_uris: redirect_uris_for(a) }
@@ -170,7 +170,7 @@ module Doorkeeper
     def show_props
       secret = flash[:application_secret].presence
       {
-        page_title: "#{@application.name} · OAuth apps | Hackatime",
+        page_title: "#{@application.name} · OAuth apps | Verum",
         heading: I18n.t("doorkeeper.applications.show.title", name: @application.name),
         subheading: "OAuth application credentials and settings.",
         application: {
@@ -202,7 +202,7 @@ module Doorkeeper
       heading = I18n.t(meta[:title_key])
       subheading = meta[:subheading] || format(meta[:subheading_template], name: @application.name)
       {
-        page_title: "#{heading} | Hackatime",
+        page_title: "#{heading} | Verum",
         heading: heading,
         subheading: subheading,
         form_mode: meta[:form_mode],

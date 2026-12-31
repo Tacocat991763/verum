@@ -45,7 +45,7 @@ class SessionsController < ApplicationController
     end
   rescue OauthAuthentication::HCAIdentityConflictError => e
     report_error(e, message: "HCA sign-in refused: #{e.message}")
-    redirect_to root_path, alert: "This Hack Club account's email or Slack is already on a Hackatime account that uses a different Hack Club account. Sign in with that one, or ask us for help."
+    redirect_to root_path, alert: "This Hack Club account's email or Slack is already on a Verum account that uses a different Hack Club account. Sign in with that one, or ask us for help."
   rescue HTTP::Error, JSON::ParserError => e
     report_error(e, message: "HCA sign-in failed")
     redirect_to hca_failure_path, alert: "Hack Club Auth sign-in failed. Please try again."
@@ -103,7 +103,7 @@ class SessionsController < ApplicationController
       redirect_to root_path, alert: "Failed to sign in with Slack"
     end
   rescue OauthAuthentication::SlackAccountNotFoundError
-    redirect_to root_path, alert: "No Hackatime account uses that Slack account. Sign in with Hack Club to create one."
+    redirect_to root_path, alert: "No Verum account uses that Slack account. Sign in with Hack Club to create one."
   end
 
   def close_window = render(inertia: "Auth/CloseWindow", layout: "inertia")
@@ -160,7 +160,7 @@ class SessionsController < ApplicationController
 
     # The same answer whether or not the email has an account, so it can't be used to look emails up.
     redirect_path = params[:redirect_to] == "signin" ? signin_path(sign_in_email: true) : root_path(sign_in_email: true)
-    redirect_to redirect_path, notice: "If that email has a Hackatime account, we've sent it a sign-in link!"
+    redirect_to redirect_path, notice: "If that email has a Verum account, we've sent it a sign-in link!"
   end
 
   def add_email
@@ -320,7 +320,7 @@ class SessionsController < ApplicationController
       notice: "Hack Club account linked! Use it to sign in from now on."
   rescue OauthAuthentication::HCAIdentityConflictError => e
     report_error(e, message: "HCA link refused: #{e.message}")
-    redirect_to hca_failure_path, alert: "That Hack Club account already has its own Hackatime account. Sign out and sign in with Hack Club to use it, or ask in #hackatime-help on Slack if you need this one instead."
+    redirect_to hca_failure_path, alert: "That Hack Club account already has its own Verum account. Sign out and sign in with Hack Club to use it, or ask in #hackatime-help on Slack if you need this one instead."
   end
 
   def parse_slack_state(raw_state)

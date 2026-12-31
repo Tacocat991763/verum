@@ -21,7 +21,7 @@ module CustomDoorkeeper
 
     def show
       render inertia: "OAuthAuthorize/Show", props: {
-        page_title: "#{I18n.t("doorkeeper.authorizations.show.title")} | Hackatime",
+        page_title: "#{I18n.t("doorkeeper.authorizations.show.title")} | Verum",
         code: params[:code]
       }
     end
@@ -74,7 +74,7 @@ module CustomDoorkeeper
       return if pre_auth.client.application.api_keys_scope?
 
       render_oauth_error(
-        "Only applications approved by Hackatime staff can request the api_keys scope.",
+        "Only applications approved by Verum staff can request the api_keys scope.",
         status: :forbidden
       )
     end
@@ -91,7 +91,7 @@ module CustomDoorkeeper
 
     def render_oauth_error(desc, status: :ok)
       render inertia: "OAuthAuthorize/Error", props: {
-        page_title: "#{I18n.t("doorkeeper.authorizations.error.title")} | Hackatime",
+        page_title: "#{I18n.t("doorkeeper.authorizations.error.title")} | Verum",
         error_description: desc
       }, status: status
     end
@@ -99,7 +99,7 @@ module CustomDoorkeeper
     def authorize_props
       a = pre_auth.client.application
       {
-        page_title: "#{I18n.t("doorkeeper.authorizations.new.title")} | Hackatime",
+        page_title: "#{I18n.t("doorkeeper.authorizations.new.title")} | Verum",
         client_name: pre_auth.client.name,
         verified: a.verified?,
         has_admin_scope: pre_auth.scopes.include?(OauthApplication::ADMIN_SCOPE),

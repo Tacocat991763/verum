@@ -5,8 +5,8 @@ class StaticPagesControllerTest < ActionDispatch::IntegrationTest
     get signin_path
 
     assert_response :success
-    assert_select "title", "Sign in | Hackatime"
-    assert_select "meta[property='og:title'][content=?]", "Sign in | Hackatime"
+    assert_select "title", "Sign in | Verum"
+    assert_select "meta[property='og:title'][content=?]", "Sign in | Verum"
     assert_select "meta[property='og:image'][content=?]", og_image_url(page: "signin")
     assert_select "meta[name='twitter:image'][content=?]", og_image_url(page: "signin")
   end

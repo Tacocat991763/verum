@@ -98,7 +98,7 @@ class UserTest < ActiveSupport::TestCase
     new_api_key = user.rotate_api_keys!
 
     assert_equal user.id, new_api_key.user_id
-    assert_equal "Hackatime key", new_api_key.name
+    assert_equal "Verum key", new_api_key.name
     assert_nil ApiKey.find_by(token: original_token)
     # Connected apps keep the keys they were issued.
     assert ApiKey.exists?(app_key.id)
@@ -112,7 +112,7 @@ class UserTest < ActiveSupport::TestCase
     new_api_key = user.rotate_api_keys!
 
     assert_equal user.id, new_api_key.user_id
-    assert_equal "Hackatime key", new_api_key.name
+    assert_equal "Verum key", new_api_key.name
     assert_equal [ new_api_key.id ], user.api_keys.reload.pluck(:id)
   end
 

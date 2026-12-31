@@ -9,13 +9,13 @@ class SetupTest < ApplicationSystemTestCase
   test "old wakatime_setup routes redirect to /setup" do
     visit "/my/wakatime_setup"
     assert_current_path "/setup"
-    assert_text "Welcome to Hackatime!"
+    assert_text "Welcome to Verum!"
   end
 
   test "terminal flow shows the setup command with per-OS tabs" do
     visit setup_path
 
-    assert_text "Welcome to Hackatime!"
+    assert_text "Welcome to Verum!"
     click_on "Yes, I have an editor installed"
 
     assert_text "Are you comfortable with pasting a setup script in your terminal, or would you like to manually install each extension?"

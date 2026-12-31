@@ -26,7 +26,7 @@
 </script>
 
 <svelte:head>
-  <title>Imports & Exports · Settings | Hackatime</title>
+  <title>Imports & Exports · Settings | Verum</title>
 </svelte:head>
 
 <ImportsCard

@@ -59,12 +59,12 @@
           <img
             src="/images/new-icon-rounded.png"
             class="w-8 h-8 rounded-lg"
-            alt="Hackatime"
+            alt="Verum"
           />
-          <span class="font-bold text-xl tracking-tight">Hackatime</span>
+          <span class="font-bold text-xl tracking-tight">Verum</span>
         </a>
         <p class="text-sm text-secondary max-w-[35ch] leading-relaxed">
-          A project by Hack Club. Made with 💖 in 🇬🇧🇺🇸
+          Built on Hackatime by Hack Club.
         </p>
       </div>
       {#each sections as section}

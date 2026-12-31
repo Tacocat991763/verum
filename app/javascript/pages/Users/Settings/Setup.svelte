@@ -21,7 +21,7 @@
 </script>
 
 <svelte:head>
-  <title>Setup · Settings | Hackatime</title>
+  <title>Setup · Settings | Verum</title>
 </svelte:head>
 
 <SectionCard
@@ -30,8 +30,8 @@
   description="Use the setup guide if you are configuring a new editor or device."
 >
   <p class="text-sm text-muted">
-    Hackatime uses the WakaTime plugin ecosystem, so the setup guide covers
-    editor installation, API keys, and API URL configuration.
+    Verum uses the WakaTime plugin ecosystem, so the setup guide covers editor
+    installation, API keys, and API URL configuration.
   </p>
 
   {#snippet footer()}

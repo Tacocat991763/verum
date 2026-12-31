@@ -140,7 +140,7 @@ class CustomDoorkeeperAuthorizationsControllerTest < ActionDispatch::Integration
     get "/oauth/authorize", params: authorization_params(scope: "profile api_keys")
     assert_response :forbidden
     assert_inertia_component "OAuthAuthorize/Error"
-    assert_match(/approved by Hackatime staff/i, inertia.props["error_description"])
+    assert_match(/approved by Verum staff/i, inertia.props["error_description"])
 
     @oauth_app.update!(scopes: "profile api_keys")
     get "/oauth/authorize", params: authorization_params(scope: "profile api_keys")

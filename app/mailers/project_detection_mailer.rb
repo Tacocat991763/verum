@@ -5,6 +5,6 @@ class ProjectDetectionMailer < ApplicationMailer
     @folder = folder
     @docs_url = "#{root_url}docs/configuration/projects"
 
-    mail(to: recipient_email, subject: "Hackatime is logging your coding time to \"#{project}\"")
+    mail(to: recipient_email, subject: "Verum is logging your coding time to \"#{project}\"")
   end
 end

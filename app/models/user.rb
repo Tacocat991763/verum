@@ -419,7 +419,7 @@ class User < ApplicationRecord
 
   def rotate_api_keys!
     # Keys issued to OAuth apps stay, so connected apps keep working.
-    api_keys.transaction { api_keys.personal.destroy_all; api_keys.create!(name: "Hackatime key") }
+    api_keys.transaction { api_keys.personal.destroy_all; api_keys.create!(name: "Verum key") }
   end
 
   def rotate_single_api_key!(api_key)

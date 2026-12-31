@@ -108,7 +108,7 @@
             {client_name}
           </p>
           <p class="mt-0.5 text-pretty text-xs text-muted">
-            wants to access your Hackatime account
+            wants to access your Verum account
           </p>
         </div>
       </div>
@@ -255,7 +255,7 @@
         class="mt-3 flex items-center justify-center gap-1.5 text-xs text-muted"
       >
         <Icon src={ShieldCheck} size="18" />
-        Verified by Hack Club HQ
+        Verified by Verum staff
       </div>
     {/if}
   </div>

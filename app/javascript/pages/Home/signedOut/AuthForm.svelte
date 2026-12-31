@@ -42,11 +42,11 @@
     >
       <p class="text-surface-content font-medium">Check your email!</p>
       <p class="text-secondary text-sm">
-        If that email has a Hackatime account, we sent it a sign-in link. Check
-        your spam if you can't see it!
+        If that email has a Verum account, we sent it a sign-in link. Check your
+        spam if you can't see it!
       </p>
       <p class="text-secondary text-sm">
-        New to Hackatime?
+        New to Verum?
         <a href={hcaAuthPath} class="underline hover:text-surface-content"
           >Sign in with Hack Club</a
         > instead.

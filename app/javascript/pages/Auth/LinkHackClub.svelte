@@ -24,7 +24,7 @@
 </script>
 
 <svelte:head>
-  <title>Link your Hack Club account | Hackatime</title>
+  <title>Link your Hack Club account | Verum</title>
 </svelte:head>
 
 <div class="mx-auto w-full max-w-2xl py-8">
@@ -35,19 +35,19 @@
       Link your Hack Club account
     </h1>
     <p class="mt-1 text-muted text-pretty">
-      Hackatime is moving to Hack Club sign-in only. Slack and email sign-in
-      will be switched off soon.
+      Verum is moving to Hack Club sign-in only. Slack and email sign-in will be
+      switched off soon.
     </p>
   </header>
 
   <div class="rounded-2xl border border-surface-200 bg-dark p-6">
     <p class="text-sm leading-relaxed text-surface-content text-pretty">
       {#if skippable}
-        Link a Hack Club account now and you'll keep access to this Hackatime
+        Link a Hack Club account now and you'll keep access to this Verum
         account after the switch.
       {:else}
         Link a Hack Club account to carry on. It's how you'll sign in to this
-        Hackatime account from now on.
+        Verum account from now on.
       {/if}
     </p>
 

@@ -48,7 +48,7 @@
   <ScreenHeader
     emoji="/images/emojis/ms-computer.svg"
     title="Awesome!"
-    subtitle="Now let's install the Hackatime extension in your editor."
+    subtitle="Now let's install the Verum extension in your editor."
   />
 
   <div class="grid grid-cols-1 gap-6 md:grid-cols-3">

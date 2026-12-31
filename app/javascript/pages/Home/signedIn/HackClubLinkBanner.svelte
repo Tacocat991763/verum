@@ -11,8 +11,8 @@
     <div class="flex items-center gap-3 min-w-0">
       <HackClubLogo class="h-6 w-6 text-surface-content shrink-0" />
       <span class="text-surface-content"
-        >Hackatime is moving to Hack Club sign-in only. Link your Hack Club
-        account to keep access to this account!</span
+        >Verum is moving to Hack Club sign-in only. Link your Hack Club account
+        to keep access to this account!</span
       >
     </div>
     <Button

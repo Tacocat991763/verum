@@ -128,7 +128,7 @@
             >
               {application.redirect_to_hca_login
                 ? "Hack Club Auth"
-                : "Hackatime sign in"}
+                : "Verum sign in"}
             </Badge>
           </DetailField>
 

@@ -179,7 +179,7 @@
 </script>
 
 <svelte:head>
-  <title>Goals · Settings | Hackatime</title>
+  <title>Goals · Settings | Verum</title>
 </svelte:head>
 
 <SectionCard

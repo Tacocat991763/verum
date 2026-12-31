@@ -7,7 +7,7 @@ class PageOgImageGenerator
   WIDTH = 1200
   HEIGHT = 630
   TEMPLATE_VERSION = 3
-  HOST = "hackatime.hackclub.com".freeze
+  HOST = "verum.screaminbanana.hackclub.app".freeze
   HEATMAP_COLUMNS = 53
   HEATMAP_CELL = 18
   HEATMAP_STEP = 24

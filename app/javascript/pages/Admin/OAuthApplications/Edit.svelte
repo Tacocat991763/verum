@@ -37,8 +37,7 @@
   );
 </script>
 
-<svelte:head
-  ><title>Edit {application.name} · Admin | Hackatime</title></svelte:head
+<svelte:head><title>Edit {application.name} · Admin | Verum</title></svelte:head
 >
 <div class="max-w-3xl mx-auto p-6 space-y-6">
   <header class="text-center mb-8">
@@ -141,7 +140,7 @@
               >Use Hack Club Auth for Login</b
             ><small class="block mt-1 text-secondary"
               >Unauthenticated users authorizing this app will be sent directly
-              to Hack Club Auth instead of the generic Hackatime sign-in page.</small
+              to Hack Club Auth instead of the generic Verum sign-in page.</small
             ></span
           >
         </CheckboxField>

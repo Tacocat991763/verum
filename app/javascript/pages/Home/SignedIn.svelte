@@ -50,7 +50,7 @@
 </script>
 
 <svelte:head>
-  <title>Dashboard | Hackatime</title>
+  <title>Dashboard | Verum</title>
 </svelte:head>
 
 <div>

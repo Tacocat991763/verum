@@ -81,8 +81,8 @@ class UsersController < InertiaController
   end
 
   def set_setup_meta
-    @page_title = @og_title = "Set up your editor | Hackatime"
-    @meta_description = @og_description = "Connect your code editor to Hackatime in minutes. Install the WakaTime plugin and start tracking your coding time for free."
+    @page_title = @og_title = "Set up your editor | Verum"
+    @meta_description = @og_description = "Connect your code editor to Verum in minutes. Install the WakaTime plugin and start tracking your coding time for free."
   end
 
   def require_admin = require_admin!

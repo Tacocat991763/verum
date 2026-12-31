@@ -49,7 +49,7 @@ class ProfilesController < InertiaController
     first_heartbeat = hb.minimum(:time)
     since_date = first_heartbeat ? Time.at(first_heartbeat).to_date.strftime("%-m/%-d/%Y") : nil
 
-    @page_title = "#{project_name} by @#{@user.username} | Hackatime"
+    @page_title = "#{project_name} by @#{@user.username} | Verum"
     @meta_description = project_social_description(project_name, stats[:total_time])
     # Escaped like the share link, because shared_project_mapping unescapes the param again.
     @og_image = profile_project_og_image_url(username: @user.username, project_name: CGI.escape(project_name))
@@ -89,7 +89,7 @@ class ProfilesController < InertiaController
 
   def project_social_description(project_name, total_seconds)
     time = ApplicationController.helpers.short_time_simple(total_seconds)
-    "@#{@user.username} has spent #{time} coding #{project_name}. Tracked with Hackatime."
+    "@#{@user.username} has spent #{time} coding #{project_name}. Tracked with Verum."
   end
 
   def render_profile_not_found
@@ -112,7 +112,7 @@ class ProfilesController < InertiaController
   end
 
   def profile_page_title
-    "#{@user.username.present? ? "@#{@user.username}" : @user.display_name} | Hackatime"
+    "#{@user.username.present? ? "@#{@user.username}" : @user.display_name} | Verum"
   end
 
   def set_profile_social_preview
@@ -124,7 +124,7 @@ class ProfilesController < InertiaController
 
   def profile_social_description
     return @user.profile_bio.to_s.squish.truncate(180) if @user.profile_bio.present?
-    "View #{@user.display_name}'s Hackatime coding profile."
+    "View #{@user.display_name}'s Verum coding profile."
   end
 
   def ensure_profile_og_image!

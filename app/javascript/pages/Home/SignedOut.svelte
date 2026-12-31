@@ -6,185 +6,208 @@
 <script lang="ts">
   import { Link } from "@inertiajs/svelte";
   import { staticPages } from "../../api";
-  import MarketingHeader from "../../components/MarketingHeader.svelte";
-  import PhilosophySection from "./signedOut/PhilosophySection.svelte";
-  import FeaturesGrid from "./signedOut/FeaturesGrid.svelte";
-  import EditorGrid from "./signedOut/EditorGrid.svelte";
-  import HowItWorks from "./signedOut/HowItWorks.svelte";
-  import FAQSection from "./signedOut/FAQSection.svelte";
-  import CTASection from "./signedOut/CTASection.svelte";
-  import MarketingFooter from "../../components/MarketingFooter.svelte";
 
-  type HomeStats = { seconds_tracked?: number; users_tracked?: number };
   type FlashMessage = { message: string; class_name: string };
 
   let {
-    home_stats,
     flash = [],
     page_title,
-  }: {
-    sign_in_email: boolean;
-    show_dev_tool: boolean;
-    dev_magic_link?: string | null;
-    csrf_token: string;
-    home_stats: HomeStats;
-    flash?: FlashMessage[];
-    page_title: string;
-  } = $props();
+  }: { flash?: FlashMessage[]; page_title: string } = $props();
 
-  const fmt = new Intl.NumberFormat("en-US");
-  const formatNumber = (v: number) => fmt.format(v);
-  const hoursTracked = $derived(
-    home_stats?.seconds_tracked
-      ? Math.floor(home_stats.seconds_tracked / 3600)
-      : 0,
-  );
-  const usersTracked = $derived(home_stats?.users_tracked ?? 0);
-
-  let flashVisible = $state(false);
-  let flashHiding = $state(false);
-
-  $effect(() => {
-    if (!flash.length) {
-      flashVisible = false;
-      flashHiding = false;
-      return;
-    }
-    flashVisible = true;
-    flashHiding = false;
-    let removeId: ReturnType<typeof setTimeout> | undefined;
-    const hideId = setTimeout(() => {
-      flashHiding = true;
-      removeId = setTimeout(() => {
-        flashVisible = false;
-        flashHiding = false;
-      }, 250);
-    }, 6000);
-    return () => {
-      clearTimeout(hideId);
-      if (removeId) clearTimeout(removeId);
-    };
-  });
-
-  const NAV_LINKS = [
-    { href: "#philosophy", label: "Philosophy" },
-    { href: "#features", label: "Features" },
-    { href: "#integrations", label: "Integrations" },
-    { href: "#faq", label: "FAQ" },
+  const timeline = [
+    { when: "2:00–2:05", what: "You write a prompt", counts: true },
     {
-      href: "https://github.com/hackclub/hackatime",
-      label: "GitHub",
-      external: true,
+      when: "2:05–2:25",
+      what: "Agent works while you're elsewhere",
+      counts: false,
+    },
+    {
+      when: "2:25–2:35",
+      what: "You read the changes and test the game",
+      counts: true,
+    },
+    { when: "2:35–2:40", what: "You describe a bug you found", counts: true },
+  ];
+
+  const growth = [
+    {
+      title: "See your process",
+      body: "Look back at where you got stuck and what got you moving again.",
+    },
+    {
+      title: "Judged in context",
+      body: "AI looks at the exchange and your timing, then gives a verdict with a reason. It can't invent hours.",
+    },
+    {
+      title: "Checkable",
+      body: "Reviewers see the reason behind the hours you submit, and a person makes the call.",
     },
   ];
 
-  const STATS = $derived([
-    { value: usersTracked, label: "users" },
-    { value: hoursTracked, label: "hours tracked" },
-  ]);
+  const privacy = [
+    {
+      title: "You choose",
+      body: "Submit the projects you want. Keep the rest to yourself.",
+    },
+    {
+      title: "Filtered first",
+      body: "A filter on your computer removes common personal details and shows you the result. No filter catches everything.",
+    },
+    {
+      title: "No training",
+      body: "We won't train AI on your prompts or responses.",
+    },
+  ];
+
+  const card =
+    "rounded-3xl border border-white bg-surface/75 p-7 shadow-xl shadow-blue/10";
+  const button =
+    "inline-block rounded-full bg-primary px-7 py-3.5 font-semibold text-on-primary hover:opacity-90";
 </script>
 
-<svelte:head>
-  <title>{page_title}</title>
-</svelte:head>
+<svelte:head><title>{page_title}</title></svelte:head>
 
-<div class="landing-page min-h-screen w-full bg-darker text-surface-content">
-  {#if flashVisible && flash.length > 0}
-    <div
-      class="fixed top-4 left-1/2 transform -translate-x-1/2 z-[60] w-full max-w-md px-4 space-y-2"
-    >
-      {#each flash as item}
-        <div
-          class="flash-message shadow-lg flash-message--enter {flashHiding
-            ? 'flash-message--leaving'
-            : ''} {item.class_name}"
-        >
-          {item.message}
-        </div>
-      {/each}
-    </div>
-  {/if}
+<div class="min-h-screen w-full text-surface-content">
+  <div class="mx-auto max-w-[1040px] px-6">
+    {#each flash as item}
+      <div class="flash-message mt-4 {item.class_name}">{item.message}</div>
+    {/each}
 
-  <MarketingHeader navLinks={NAV_LINKS} ctaLabel="Sign in" />
+    <nav class="flex flex-wrap items-center justify-between gap-3 py-6">
+      <span class="font-extrabold tracking-[0.3em]">VERUM</span>
+      <div class="flex gap-6 text-secondary">
+        <a href="#how">How it counts</a>
+        <a href="#privacy">Privacy</a>
+        <Link href={staticPages.signin.path()}>Sign in</Link>
+      </div>
+    </nav>
 
-  <section class="pt-40 pb-20">
-    <div class="max-w-[900px] mx-auto px-6 text-center">
+    <header class="pt-16 text-center">
+      <span
+        class="rounded-full border border-white bg-surface/60 px-4 py-1 text-sm"
+      >
+        Early version · open source (AGPLv3)
+      </span>
       <h1
-        class="text-5xl md:text-6xl font-bold tracking-tight leading-[1.1] mb-6 text-pretty"
+        class="my-6 text-[clamp(42px,8vw,84px)] font-extrabold leading-[1.05] tracking-tight"
       >
-        The open-source coding time tracker
+        Build with AI.<br />
+        <span
+          class="bg-linear-to-r from-blue to-cyan bg-clip-text text-transparent"
+        >
+          Keep your hours true.
+        </span>
       </h1>
-      <p
-        class="text-lg md:text-xl text-secondary max-w-[70ch] mx-auto leading-relaxed mb-8"
-      >
-        Hackatime is a free, open-source replacement for WakaTime. Your coding
-        habits, project breakdowns and language stats belong to you - not a
-        proprietary database!
+      <p class="mx-auto max-w-xl text-xl text-secondary">
+        Verum is a time tracker designed to count the work you actually did, and
+        show you why.
       </p>
-      <div class="flex flex-col sm:flex-row gap-4 justify-center mb-10">
-        <Link
-          href={staticPages.signin.path()}
-          class="px-7 py-3.5 bg-primary text-on-primary rounded-xl font-semibold text-base hover:opacity-90 transition-colors"
-        >
-          Start tracking
+      <div class="mt-8 flex flex-wrap justify-center gap-3">
+        <a class={button} href="#how">See how it counts</a>
+        <Link class={button} href={staticPages.signin.path()}>
+          Sign in with Hack Club
         </Link>
-        <a
-          href="/docs"
-          class="px-7 py-3.5 bg-surface border border-surface-200 text-surface-content rounded-xl font-semibold text-base hover:border-primary hover:text-primary transition-colors"
-        >
-          Read the docs
-        </a>
       </div>
+      <div class="horizon" aria-hidden="true">
+        <div class="sun"></div>
+        <div class="ring outer"></div>
+        <div class="ring inner"></div>
+      </div>
+    </header>
 
-      {#if hoursTracked > 0 || usersTracked > 0}
-        <div
-          class="flex items-center justify-center gap-8 mb-16 text-secondary text-sm"
-        >
-          {#each STATS as { value, label }}
-            {#if value > 0}
-              <div class="flex flex-col items-center">
-                <span class="text-2xl font-bold text-surface-content"
-                  >{formatNumber(value)}</span
-                >
-                <span>{label}</span>
-              </div>
-            {/if}
-          {/each}
-        </div>
-      {:else}
-        <div class="mb-16"></div>
-      {/if}
+    <section id="how" class="py-16">
+      <h2 class="mb-2 text-3xl font-bold">Every minute has a reason</h2>
+      <p class="mb-8 max-w-2xl text-secondary">
+        An example of the timeline we're designing. The agent's solo work isn't
+        yours. Reading, testing and steering it is.
+      </p>
+      <div class={card}>
+        {#each timeline as row (row.when)}
+          <div
+            class="grid grid-cols-[1fr_auto] gap-3 border-b border-surface-200 py-3 last:border-0 md:grid-cols-[120px_1fr_110px]"
+          >
+            <span class="col-span-2 text-sm md:col-span-1 md:text-base"
+              >{row.when}</span
+            >
+            <span>{row.what}</span>
+            <b class="text-right {row.counts ? 'text-green' : 'text-muted'}">
+              {row.counts ? "Counts" : "Not counted"}
+            </b>
+          </div>
+        {/each}
+      </div>
+    </section>
 
-      <div
-        class="bg-surface border border-surface-200 rounded-lg shadow-lg overflow-hidden"
+    <section class="py-16">
+      <h2 class="mb-8 text-3xl font-bold">Made for getting better</h2>
+      <div class="grid gap-5 md:grid-cols-3">
+        {#each growth as item (item.title)}
+          <div class={card}>
+            <h3 class="mb-2 font-bold">{item.title}</h3>
+            <p class="text-secondary">{item.body}</p>
+          </div>
+        {/each}
+      </div>
+    </section>
+
+    <section id="privacy" class="py-16">
+      <h2 class="mb-2 text-3xl font-bold">You see it before it leaves</h2>
+      <p class="mb-8 text-secondary">These are the rules we're building to.</p>
+      <div class="grid gap-5 md:grid-cols-3">
+        {#each privacy as item (item.title)}
+          <div class={card}>
+            <h3 class="mb-2 font-bold">{item.title}</h3>
+            <p class="text-secondary">{item.body}</p>
+          </div>
+        {/each}
+      </div>
+    </section>
+
+    <footer class="py-10 text-center text-sm text-secondary">
+      Verum is Latin for "true".
+      <a class="underline" href="https://github.com/Tacocat991763/verum"
+        >Source</a
+      >, built on
+      <a class="underline" href="https://github.com/hackclub/hackatime"
+        >Hackatime</a
       >
-        <div
-          class="bg-surface-100 px-4 py-3 border-b border-surface-200 flex gap-2"
-        >
-          <div class="w-2.5 h-2.5 rounded-full bg-primary"></div>
-          <div class="w-2.5 h-2.5 rounded-full bg-orange"></div>
-          <div class="w-2.5 h-2.5 rounded-full bg-cyan"></div>
-        </div>
-        <div class="bg-surface">
-          <img
-            src="/images/docs-index.webp"
-            alt="Hackatime Dashboard"
-            class="w-full h-auto block rounded"
-          />
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <PhilosophySection />
-  <FeaturesGrid />
-  <EditorGrid />
-  <HowItWorks />
-  <FAQSection />
-  <CTASection
-    hoursTracked={formatNumber(hoursTracked)}
-    usersTracked={formatNumber(usersTracked)}
-  />
-
-  <MarketingFooter />
+      by Hack Club.
+    </footer>
+  </div>
 </div>
+
+<style>
+  .horizon {
+    position: relative;
+    height: 220px;
+    margin-top: 40px;
+    overflow: hidden;
+  }
+  .sun,
+  .ring {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    border-radius: 50%;
+  }
+  .sun {
+    top: 40px;
+    width: 340px;
+    height: 340px;
+    background: linear-gradient(180deg, #ffb454, #ffe3b8 50%, transparent 70%);
+  }
+  .ring {
+    height: 200px;
+    border: 2px solid;
+  }
+  .outer {
+    top: 110px;
+    width: 820px;
+    border-color: #3d6bff55;
+  }
+  .inner {
+    top: 140px;
+    width: 620px;
+    border-color: #00a6a666;
+  }
+</style>

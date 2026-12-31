@@ -6,7 +6,7 @@ class AdminApiKeyMailer < ApplicationMailer
 
     mail(
       to: recipient_email,
-      subject: "Your Hackatime admin API #{"key".pluralize(@keys.size)} will be revoked on #{@keys.first.expires_at.in_time_zone(@zone).strftime("%-d %B %Y")}"
+      subject: "Your Verum admin API #{"key".pluralize(@keys.size)} will be revoked on #{@keys.first.expires_at.in_time_zone(@zone).strftime("%-d %B %Y")}"
     )
   end
 end

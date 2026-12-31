@@ -30,7 +30,7 @@
 </script>
 
 <svelte:head>
-  <title>Editors · Settings | Hackatime</title>
+  <title>Editors · Settings | Verum</title>
 </svelte:head>
 
 <SectionCard

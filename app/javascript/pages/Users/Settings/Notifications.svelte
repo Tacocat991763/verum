@@ -18,13 +18,13 @@
 </script>
 
 <svelte:head>
-  <title>Notifications · Settings | Hackatime</title>
+  <title>Notifications · Settings | Verum</title>
 </svelte:head>
 
 <SectionCard
   id="user_email_notifications"
   title="Email Notifications"
-  description="Control which product emails Hackatime sends to your linked email addresses."
+  description="Control which product emails Verum sends to your linked email addresses."
 >
   <Form
     id="notifications-settings-form"

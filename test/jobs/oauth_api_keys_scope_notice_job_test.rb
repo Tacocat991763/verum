@@ -24,7 +24,7 @@ class OauthApiKeysScopeNoticeJobTest < ActiveSupport::TestCase
 
     mail = ActionMailer::Base.deliveries.last
     assert_equal [ "owner@example.com" ], mail.to
-    assert_equal "Your Hackatime OAuth apps will lose API key access on 30 January 2027", mail.subject
+    assert_equal "Your Verum OAuth apps will lose API key access on 30 January 2027", mail.subject
     body = mail.text_part.body.decoded
     assert_includes body, "until 30 January 2027 at 19:00 EST"
     assert_includes body, "- #{first.name}"
@@ -57,7 +57,7 @@ class OauthApiKeysScopeNoticeJobTest < ActiveSupport::TestCase
         ActiveJob::Base.execute(mail_jobs.order(:created_at).last.serialized_params)
       end
       mail = ActionMailer::Base.deliveries.last
-      assert_equal "Reminder: Your Hackatime OAuth app will lose API key access on 31 January 2027", mail.subject
+      assert_equal "Reminder: Your Verum OAuth app will lose API key access on 31 January 2027", mail.subject
       assert_includes mail.text_part.body.decoded, "- #{first_noticed.name}"
     end
 

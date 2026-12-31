@@ -39,13 +39,13 @@
 </script>
 
 <svelte:head>
-  <title>Appearance · Settings | Hackatime</title>
+  <title>Appearance · Settings | Verum</title>
 </svelte:head>
 
 <SectionCard
   id="user_theme"
   title="Theme"
-  description="Pick how Hackatime looks for your account."
+  description="Pick how Verum looks for your account."
   wide
 >
   <Form

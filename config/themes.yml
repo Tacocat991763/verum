@@ -22,7 +22,7 @@
 
 - value: standard
   label: Classic
-  description: Current Hackatime look.
+  description: Current Verum look.
   color_scheme: dark
   theme_color: "#c8394f"
   preview:
@@ -43,7 +43,7 @@
 
 - value: midnight
   label: Midnight
-  description: Neutral charcoal with classic Hackatime accents.
+  description: Neutral charcoal with classic Verum accents.
   color_scheme: dark
   theme_color: "#ec3750"
   preview:

@@ -20,7 +20,7 @@ class ProfilesControllerTest < ActionDispatch::IntegrationTest
     get profile_project_path(user.username, CGI.escape("C++ game"))
 
     assert_response :success
-    assert_select "meta[property='og:title'][content=?]", "C++ game by @#{user.username} | Hackatime"
+    assert_select "meta[property='og:title'][content=?]", "C++ game by @#{user.username} | Verum"
 
     get css_select("meta[property='og:image']").first["content"]
 

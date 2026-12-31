@@ -40,7 +40,7 @@
 </script>
 
 <svelte:head>
-  <title>Slack & GitHub · Settings | Hackatime</title>
+  <title>Slack & GitHub · Settings | Verum</title>
 </svelte:head>
 
 {#snippet linkHackClubFooter()}
@@ -52,7 +52,7 @@
 <SectionCard
   id="user_hack_club_account"
   title="Hack Club Account"
-  description="Hackatime is moving to Hack Club sign-in only. Slack and email sign-in will be switched off."
+  description="Verum is moving to Hack Club sign-in only. Slack and email sign-in will be switched off."
   footer={hack_club.linked ? undefined : linkHackClubFooter}
 >
   {#if hack_club.linked}

@@ -1,4 +1,4 @@
-# Publishes the OpenAPI description of Hackatime's public API at the
+# Publishes the OpenAPI description of Verum's public API at the
 # conventional, machine-discoverable URLs (`/openapi.json`, `/openapi.yaml`
 # and their `/api` aliases). The Scalar reference at `/api-docs` is the human
 # entry point; these endpoints are what API clients, SDK generators and agents

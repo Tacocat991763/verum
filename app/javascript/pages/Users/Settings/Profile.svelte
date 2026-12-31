@@ -63,7 +63,7 @@
 </script>
 
 <svelte:head>
-  <title>Profile · Settings | Hackatime</title>
+  <title>Profile · Settings | Verum</title>
 </svelte:head>
 
 <SectionCard
@@ -107,7 +107,7 @@
 <SectionCard
   id="user_display_name"
   title="Display Name"
-  description="This name appears across Hackatime instead of your Slack, GitHub, or username."
+  description="This name appears across Verum instead of your Slack, GitHub, or username."
 >
   <Form
     id="profile-display-name-form"

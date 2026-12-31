@@ -83,7 +83,7 @@
 {/snippet}
 
 <svelte:head>
-  <title>Badges · Settings | Hackatime</title>
+  <title>Badges · Settings | Verum</title>
 </svelte:head>
 
 {#if !allow_public_stats_lookup}
