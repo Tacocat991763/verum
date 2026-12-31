@@ -14,6 +14,7 @@ from urllib.parse import parse_qs, urlsplit
 import core
 import editor
 import logs
+import tracker
 import signin
 from pii import redact
 
@@ -92,6 +93,13 @@ class SharedHashes(unittest.TestCase):
                  "typing_s": 0.0, "scrolled": False, "text_hash": core.text_digest(text)}
         self.assertEqual(core.text_digest(text), "07bc3d6e3a2aef5bb1fe0d9da5c1dcdec8ef116143b2e61a2f79775795df27ea")
         self.assertEqual(core.fingerprint(block), "0cbbe8ecd280f319a153b7aef5580a7ea72fe8d539f5ca189c86c247046c8abe")
+
+
+class PostTest(unittest.TestCase):
+    def test_an_empty_reply_is_not_an_error(self):
+        settings = {"server": "https://verum.test", "token": "made-up"}
+        with mock.patch("urllib.request.urlopen", lambda request, timeout: io.BytesIO(b"")):
+            self.assertEqual(tracker.post(settings, "/api/v1/ai/fingerprints", {}), {})
 
 
 class SignInTest(unittest.TestCase):

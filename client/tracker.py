@@ -46,7 +46,8 @@ def post(settings, route, payload):
     request = urllib.request.Request(url, json.dumps(payload).encode(), {
         "Content-Type": "application/json", "Authorization": f"Bearer {settings['token']}"})
     with urllib.request.urlopen(request, timeout=3600) as response:
-        return json.load(response)
+        body = response.read()
+    return json.loads(body) if body else {}  # "204 No Content" has no body
 
 
 def save_new_blocks(settings, since):
