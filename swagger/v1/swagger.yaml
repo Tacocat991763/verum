@@ -1215,6 +1215,65 @@ paths:
           description: user not found
         '403':
           description: user has disabled public stats
+  "/api/v1/ai/fingerprints":
+    post:
+      summary: Record block fingerprints
+      tags:
+      - AI time
+      description: Sent by the Verum recorder while it records. Takes a user API key
+        as a Bearer token.
+      security:
+      - Bearer: []
+      parameters: []
+      responses:
+        '204':
+          description: recorded
+        '401':
+          description: missing or invalid API key
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                fingerprints:
+                  type: array
+                  items:
+                    type: string
+                  maxItems: 500
+              required:
+              - fingerprints
+  "/api/v1/ai/blocks":
+    post:
+      summary: Submit one AI block
+      tags:
+      - AI time
+      description: One reply and next prompt. The text is rated and then discarded.
+        Sending a block again returns the first result.
+      security:
+      - Bearer: []
+      parameters: []
+      responses:
+        '422':
+          description: malformed block
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                project:
+                  type: string
+                repo:
+                  type: string
+                git:
+                  type: object
+                  nullable: true
+                block:
+                  type: object
+              required:
+              - project
+              - block
   "/api/v1/authenticated/me":
     get:
       summary: Get current user info

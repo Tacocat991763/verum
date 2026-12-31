@@ -53,8 +53,7 @@
           <td class="pr-3">{block.user}</td>
           <td class="pr-3" title={block.git}>
             {block.project}
-            {#if block.repo_url}<span class="text-muted"
-                >{block.repo_url}</span
+            {#if block.repo_url}<span class="text-muted">{block.repo_url}</span
               >{/if}
           </td>
           <td class="pr-3">{(block.seconds / 60).toFixed(1)}</td>

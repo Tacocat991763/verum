@@ -22,12 +22,15 @@ class AiTimeSummary
 
   private
 
+  # A plain loop: Array#sum can run its block twice for one item, which broke the
+  # running "counted up to here" mark and dropped a span from every total.
   def union(spans)
+    total = 0.0
     covered_to = -Float::INFINITY
-    spans.sort.sum(0.0) do |start, finish|
-      added = [ finish - [ start, covered_to ].max, 0 ].max
+    spans.sort.each do |start, finish|
+      total += [ finish - [ start, covered_to ].max, 0 ].max
       covered_to = [ covered_to, finish ].max
-      added
-    end.round
+    end
+    total.round
   end
 end
