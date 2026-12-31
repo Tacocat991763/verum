@@ -4132,6 +4132,75 @@ paths:
                     key or an admin "hka_" key).
               required:
               - token
+  "/api/internal/ratings":
+    get:
+      summary: Fetch rating work
+      tags:
+      - Internal
+      description: For the Verum rating machine. Returns model requests for blocks
+        waiting to be rated, including their text. Requires the VERUM_AI_WORKER_TOKEN
+        environment variable as a bearer token.
+      security:
+      - InternalToken: []
+      responses:
+        '200':
+          description: successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  work:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        block_id:
+                          type: integer
+                        tier:
+                          type: string
+                          enum:
+                          - small
+                          - big
+                        request:
+                          type: object
+                          description: An OpenAI-style chat completion request.
+        '401':
+          description: wrong or missing token
+    post:
+      summary: Return a model answer
+      tags:
+      - Internal
+      description: Takes the body a model answered with. The server decides the verdict
+        and the counted time. Answers for blocks that have moved on are ignored.
+      security:
+      - InternalToken: []
+      parameters: []
+      responses:
+        '204':
+          description: accepted
+        '401':
+          description: wrong or missing token
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                block_id:
+                  type: integer
+                tier:
+                  type: string
+                  enum:
+                  - small
+                  - big
+                answer:
+                  type: string
+                  description: The response body from the model.
+              required:
+              - block_id
+              - tier
+              - answer
 components:
   securitySchemes:
     AdminToken:

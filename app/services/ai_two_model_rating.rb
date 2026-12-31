@@ -5,6 +5,14 @@ class AiTwoModelRating < ApplicationService
 
   AUDIT_PERCENT = 5
 
+  # Keyed to the server's secret, so a builder cannot tell which blocks are
+  # checked, and the same block gets the same answer when asked again.
+  def self.audited?(block)
+    percent = Integer(ENV.fetch("VERUM_AI_AUDIT_PERCENT", AUDIT_PERCENT))
+    mac = OpenSSL::HMAC.hexdigest("SHA256", Rails.application.secret_key_base, "audit:#{block.id}")
+    mac.first(8).to_i(16) % 100 < percent
+  end
+
   def initialize(block)
     @block = block
     @text = JSON.parse(block.pending_text)
@@ -17,7 +25,7 @@ class AiTwoModelRating < ApplicationService
     return big_only unless small
 
     verdict, reason = ask(small)
-    return { verdict:, reason:, small_verdict: verdict } if verdict == "engaged" && !audited?
+    return { verdict:, reason:, small_verdict: verdict } if verdict == "engaged" && !self.class.audited?(block)
 
     begin
       big_only.merge(small_verdict: verdict)
@@ -38,12 +46,4 @@ class AiTwoModelRating < ApplicationService
   end
 
   def ask(model) = AiRating.call(metrics: block.attributes, text:, **model)
-
-  # Keyed to the server's secret, so a builder cannot tell which blocks are
-  # checked, and the same block gets the same answer when a job is retried.
-  def audited?
-    percent = Integer(ENV.fetch("VERUM_AI_AUDIT_PERCENT", AUDIT_PERCENT))
-    mac = OpenSSL::HMAC.hexdigest("SHA256", Rails.application.secret_key_base, "audit:#{block.id}")
-    mac.first(8).to_i(16) % 100 < percent
-  end
 end

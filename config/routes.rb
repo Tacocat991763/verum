@@ -376,6 +376,7 @@ Rails.application.routes.draw do
 
     namespace :internal do
       post "revoke", to: "revocations#create"
+      resources :ratings, only: %i[index create]
     end
   end
 

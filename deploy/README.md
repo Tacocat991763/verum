@@ -18,13 +18,13 @@ ssh screaminbanana@hackclub.app 'systemctl restart verum-web verum-worker'
 
 ## AI rating
 
-The server reaches the model through a tunnel from your PC. Leave this running while you submit:
+A rating machine fetches the work from the server over HTTPS, so nothing has to connect to it. (An `ssh -R` tunnel does not work: the server's SSH gateway refuses port forwarding.)
 
-```bash
-ssh -N -R 127.0.0.1:11434:192.168.12.203:11434 screaminbanana@hackclub.app
-```
+On the server, in `app.env`: set `VERUM_AI_MODEL`, set `VERUM_AI_WORKER_TOKEN` to a long random value (`openssl rand -hex 32`), leave `VERUM_AI_URL` out, then restart both services. Anyone holding the token can read the text of waiting blocks.
 
-Uploads are accepted without the tunnel and wait to be rated; the text is kept encrypted for at most 7 days. To have a small model rate first, add `VERUM_AI_SMALL_MODEL` to `app.env` (`VERUM_AI_MODEL` stays the one that decides). No small model has been chosen or tested yet.
+On the machine with the model, install `rater.py` and `verum-rater.service` as described at the top of the service file, with `VERUM_SERVER`, `VERUM_AI_WORKER_TOKEN` and, if the model is elsewhere, `VERUM_MODEL_URL` in `/etc/verum/rater.env`.
+
+Uploads are accepted while the rating machine is off and wait to be rated; the text is kept encrypted for at most 7 days. To have a small model rate first, add `VERUM_AI_SMALL_MODEL` to `app.env` (`VERUM_AI_MODEL` stays the one that decides). No small model has been chosen or tested yet.
 
 ## Going back to the old site
 

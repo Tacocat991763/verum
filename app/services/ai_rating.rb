@@ -24,9 +24,16 @@ class AiRating < ApplicationService
     additionalProperties: false
   }.freeze
 
+  TOO_LONG = [ "unsure", "Too long for the model to read in full." ].freeze
+
   # VERUM_AI_MODEL is the model that decides. VERUM_AI_SMALL_MODEL, when set,
   # rates everything first. VERUM_AI_SMALL_URL is only needed if it runs elsewhere.
-  def self.configured? = ENV["VERUM_AI_URL"].present? && ENV["VERUM_AI_MODEL"].present?
+  #
+  # Models are reached in one of two ways: the server calls VERUM_AI_URL, or a
+  # machine holding VERUM_AI_WORKER_TOKEN fetches the work from the server.
+  def self.configured? = ENV["VERUM_AI_MODEL"].present? && (push? || ENV["VERUM_AI_WORKER_TOKEN"].present?)
+
+  def self.push? = ENV["VERUM_AI_URL"].present?
 
   def self.small_model
     model = ENV["VERUM_AI_SMALL_MODEL"].presence
@@ -34,6 +41,32 @@ class AiRating < ApplicationService
   end
 
   def self.big_model = { model: ENV["VERUM_AI_MODEL"], url: ENV["VERUM_AI_URL"] }
+
+  # The chat request to put to a model, or nil when the evidence is too long for it.
+  def self.chat_request(metrics:, text:, model:)
+    evidence = text.merge(
+      "seconds_in_tool" => metrics["tool_s"], "seconds_typing" => metrics["typing_s"],
+      "scrolled" => metrics["scrolled"], "reply_words" => metrics["reply_words"]
+    ).to_json
+    return if evidence.length > MAX_CHARS
+
+    {
+      model: model, temperature: 0,
+      messages: [ { role: "system", content: SYSTEM }, { role: "user", content: evidence } ],
+      response_format: { type: "json_schema", json_schema: { name: "verdict", schema: SCHEMA } }
+    }
+  end
+
+  # Returns [verdict, reason] from the body of a model's answer.
+  def self.parse(body)
+    content = JSON.parse(body).dig("choices", 0, "message", "content").to_s
+    answer = JSON.parse(content[/\{.*\}/m].to_s)
+    raise JSON::ParserError unless VERDICTS.include?(answer["verdict"])
+
+    [ answer["verdict"], answer["reason"].to_s.first(300) ]
+  rescue JSON::ParserError, TypeError, NoMethodError
+    [ "unrated", "The model gave an unusable answer." ]
+  end
 
   def initialize(metrics:, text:, model:, url:)
     @metrics = metrics
@@ -44,39 +77,22 @@ class AiRating < ApplicationService
 
   # Returns [verdict, reason].
   def call
-    evidence = @text.merge(
-      "seconds_in_tool" => @metrics["tool_s"], "seconds_typing" => @metrics["typing_s"],
-      "scrolled" => @metrics["scrolled"], "reply_words" => @metrics["reply_words"]
-    ).to_json
-    return [ "unsure", "Too long for the model to read in full." ] if evidence.length > MAX_CHARS
+    request = self.class.chat_request(metrics: @metrics, text: @text, model: @model)
+    return TOO_LONG unless request
 
-    parse(ask(evidence))
+    self.class.parse(ask(request))
   end
 
   private
 
-  attr_reader :url, :model
+  attr_reader :url
 
-  def ask(evidence)
-    response = HTTP.timeout(600).post("#{url.chomp("/")}/v1/chat/completions", json: {
-      model: model, temperature: 0,
-      messages: [ { role: "system", content: SYSTEM }, { role: "user", content: evidence } ],
-      response_format: { type: "json_schema", json_schema: { name: "verdict", schema: SCHEMA } }
-    })
+  def ask(request)
+    response = HTTP.timeout(600).post("#{url.chomp("/")}/v1/chat/completions", json: request)
     raise Unavailable, "The model answered with #{response.status.code}." unless response.status.success?
 
     response.body.to_s
   rescue HTTP::Error => e
     raise Unavailable, "Could not reach the model: #{e.class.name}"
-  end
-
-  def parse(body)
-    content = JSON.parse(body).dig("choices", 0, "message", "content").to_s
-    answer = JSON.parse(content[/\{.*\}/m].to_s)
-    raise JSON::ParserError unless VERDICTS.include?(answer["verdict"])
-
-    [ answer["verdict"], answer["reason"].to_s.first(300) ]
-  rescue JSON::ParserError, TypeError, NoMethodError
-    [ "unrated", "The model gave an unusable answer." ]
   end
 end

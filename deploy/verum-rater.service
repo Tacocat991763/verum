@@ -1,0 +1,17 @@
+# The rating machine's service. Put rater.py in /opt/verum, the settings in
+# /etc/verum/rater.env (mode 600), this file in /etc/systemd/system, then:
+#   systemctl enable --now verum-rater
+[Unit]
+Description=Verum rating machine
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+EnvironmentFile=/etc/verum/rater.env
+ExecStart=/usr/bin/python3 /opt/verum/rater.py
+DynamicUser=yes
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

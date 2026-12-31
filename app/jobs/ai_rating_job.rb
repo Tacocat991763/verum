@@ -8,6 +8,8 @@ class AiRatingJob < ApplicationJob
   good_job_control_concurrency_with(total_limit: 1, key: -> { "ai_rating_job_#{arguments.first}" })
 
   def perform(block_id)
+    return unless AiRating.push? # otherwise a rating machine fetches the work
+
     block = AiBlock.waiting.find_by(id: block_id)
     return if block&.pending_text.blank?
 

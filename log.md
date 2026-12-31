@@ -51,3 +51,9 @@ Next: deploy, press the button, edit a file and check it arrives.
 
 First real recording showed two problems, both fixed: long replies read without scrolling
 counted nothing, and sub-folders became separate projects. Not deployed yet.
+
+The SSH tunnel to the model never could work (the server's gateway refuses forwarding).
+Built rating by pull instead: deploy/rater.py asks the server for work over HTTPS.
+Tried locally with a stand-in model. Not deployed; rating machine not set up.
+
+Next: deploy, set VERUM_AI_WORKER_TOKEN, install the rater, see the 3 blocks rated.
