@@ -83,11 +83,15 @@ def all_blocks(settings, days):
     return sorted(blocks.values(), key=lambda b: b["next_at"])
 
 
-def write_timeline(settings, days):
-    rows, spans, blocks = [], [], all_blocks(settings, days)
+def timeline(settings, days):
+    """Return (rows, counted seconds, exchanges left out because nothing was recorded)."""
+    rows, spans, blocks, unrecorded = [], [], all_blocks(settings, days), 0
     since = time.time() - days * 86400
     segments = [s for s in lines(ACTIVITY) if s["end"] >= since]
     for b in blocks:
+        if not b["measured"]:
+            unrecorded += 1  # listing each one buries the real rows under zeros
+            continue
         seconds, why = core.count(b)
         placed = core.place(segments, b, seconds)
         spans += placed
@@ -106,18 +110,29 @@ def write_timeline(settings, days):
             when = f"{datetime.fromtimestamp(start):%a %d %H:%M} to {datetime.fromtimestamp(end):%H:%M}"
             rows.append((end, [when, project, f"{(end - start) / 60:.1f}",
                                "Hands-on work (project is a guess).", "", ""]))
-    rows = ["<tr>" + "".join(f"<td>{html.escape(c)}</td>" for c in cells) + "</tr>"
-            for _, cells in sorted(rows, key=lambda r: r[0])]
+    rows = [cells for _, cells in sorted(rows, key=lambda r: r[0], reverse=True)]
+    return rows, core.union_seconds(spans), unrecorded
+
+
+def write_timeline(settings, days):
+    rows, seconds, unrecorded = timeline(settings, days)
+    table = "".join("<tr>" + "".join(f"<td>{html.escape(c)}</td>" for c in cells) + "</tr>" for cells in rows)
+    left_out = (f"<p>{unrecorded} AI exchanges happened while Verum was not recording, "
+                "so they count nothing and are not listed.</p>" if unrecorded else "")
     page = DATA / "timeline.html"
-    page.write_text(
+    # Written aside and moved into place, so an open browser never reads half a page.
+    draft = DATA / f"timeline.{os.getpid()}.{time.monotonic_ns()}.tmp"
+    draft.write_text(
         '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="30">'
-        "<title>Your timeline</title><style>body{font-family:sans-serif;margin:2em}"
-        "td,th{border-bottom:1px solid #ccc;padding:4px 10px;text-align:left}</style>"
-        f"<h1>{core.union_seconds(spans) / 60:.1f} minutes counted (provisional)</h1>"
-        f"<p>Last {days} days. This page stays on your computer.</p><table>"
+        "<title>Your timeline</title><style>body{font-family:system-ui,sans-serif;margin:2em auto;"
+        "max-width:60em;padding:0 1em;color:#10213f;background:#eef7ff}table{width:100%;border-collapse:collapse;"
+        "background:#fff}td,th{border-bottom:1px solid #dbe6f5;padding:8px 10px;text-align:left;vertical-align:top}</style>"
+        f"<h1>{seconds / 60:.1f} minutes counted (provisional)</h1>"
+        f"<p>Last {days} days. This page stays on your computer.</p>{left_out}<table>"
         "<tr><th>When<th>Project<th>Minutes<th>Why<th>Your next prompt<th>Block id</tr>"
-        + "".join(reversed(rows)) + "</table>")
-    return page, core.union_seconds(spans), len(rows)
+        + table + "</table>")
+    draft.replace(page)
+    return page, seconds, len(rows)
 
 
 def git_summary(cwd, start, end):

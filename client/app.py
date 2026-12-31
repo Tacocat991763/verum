@@ -256,7 +256,8 @@ class App(Gtk.Window):
     def refresh_total(self):
         def work():
             tracker.DATA.mkdir(parents=True, exist_ok=True)
-            return tracker.write_timeline(tracker.config(), 1)[1]
+            # Counted without writing: the timeline page covers 7 days, not 1.
+            return tracker.timeline(tracker.config(), 1)[1]
 
         def done(seconds, error):
             minutes = int(seconds or 0) // 60
