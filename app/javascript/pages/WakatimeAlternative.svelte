@@ -306,7 +306,8 @@
         class="bg-surface border border-surface-200/40 p-5 rounded-lg overflow-x-auto text-sm text-surface-content mb-6 leading-relaxed"><code
           >[settings]
 api_url = https://verum.screaminbanana.hackclub.app/api/hackatime/v1
-api_key = YOUR_API_KEY_HERE</code
+api_key = YOUR_API_KEY_HERE
+sync_ai_disabled = true</code
         ></pre>
       <p class="text-secondary leading-relaxed">
         Or sign in and let our <Link

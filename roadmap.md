@@ -26,7 +26,7 @@ Not covered: AI websites (ChatGPT, Claude, Gemini in a browser). They keep no lo
 - [x] Deploy rating by pull, set up the rating machine, see real blocks rated
 - [x] Split the recorder into shared code and one part per system
 - [ ] Check each AI tool's logs and write down which ones work
-- [ ] Turn off the AI log upload in the website's editor setup steps
+- [x] Turn off the AI log upload in the website's editor setup steps
 - [ ] Test hand tracking in VS Code on all three systems
 
 ## Day 2, January 2: every system

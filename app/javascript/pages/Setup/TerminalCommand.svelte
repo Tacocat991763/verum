@@ -33,11 +33,17 @@
   // The installer sends time to Hackatime unless told otherwise, so name this server.
   const apiUrl = `${typeof window === "undefined" ? "" : window.location.origin}/api/hackatime/v1`;
 
+  // By default the editor plugin also uploads AI tools' saved history, weeks back.
+  // The installer rewrites ~/.wakatime.cfg, so the setting is added after it.
+  const noAiLogs = String.raw`perl -0pi -e 's/^sync_ai_disabled.*\n//mg; s/^\[settings\].*\n/$&sync_ai_disabled = true\n/m' ~/.wakatime.cfg`;
+  const noAiLogsWin =
+    "$f=\"$HOME\\.wakatime.cfg\"; (Get-Content $f) -notmatch '^sync_ai_disabled' -replace '^\\[settings\\]\\s*$', \"[settings]`r`nsync_ai_disabled = true\" | Set-Content $f";
+
   const macCmd = $derived(
-    `curl -fsSL https://raw.githubusercontent.com/hackclub/hackatime-setup/refs/heads/main/install.sh | bash -s -- ${apiKey} ${apiUrl}`,
+    `curl -fsSL https://raw.githubusercontent.com/hackclub/hackatime-setup/refs/heads/main/install.sh | bash -s -- ${apiKey} ${apiUrl} && ${noAiLogs}`,
   );
   const winCmd = $derived(
-    `& ([scriptblock]::Create((irm https://raw.githubusercontent.com/hackclub/hackatime-setup/refs/heads/main/install.ps1))) -ApiKey ${apiKey} -ApiUrl ${apiUrl}`,
+    `& ([scriptblock]::Create((irm https://raw.githubusercontent.com/hackclub/hackatime-setup/refs/heads/main/install.ps1))) -ApiKey ${apiKey} -ApiUrl ${apiUrl}; ${noAiLogsWin}`,
   );
 
   const isWindows = $derived(os === "windows");

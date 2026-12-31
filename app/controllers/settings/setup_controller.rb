@@ -24,6 +24,8 @@ class Settings::SetupController < Settings::BaseController
       api_url = https://#{request.host_with_port}/api/hackatime/v1
       api_key = #{api_key}
       heartbeat_rate_limit_seconds = 30
+      # Keeps your AI tools' saved history from being uploaded.
+      sync_ai_disabled = true
 
       # any other wakatime configs you want to add: https://github.com/wakatime/wakatime-cli/blob/develop/USAGE.md#ini-config-file
     CFG
