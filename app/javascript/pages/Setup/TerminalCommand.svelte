@@ -3,7 +3,6 @@
   import Button from "../../components/Button.svelte";
   import ScreenHeader from "./components/ScreenHeader.svelte";
   import SetupCodeBlock from "./components/SetupCodeBlock.svelte";
-  import VideoTutorial from "./components/VideoTutorial.svelte";
 
   interface Props {
     apiKey: string;
@@ -30,25 +29,19 @@
 
   let os: OsKey = $state(untrack(() => normalizeOs(setupOs)));
 
-  // The installer sends time to Hackatime unless told otherwise, so name this server.
   const apiUrl = `${typeof window === "undefined" ? "" : window.location.origin}/api/hackatime/v1`;
 
-  // By default the editor plugin also uploads AI tools' saved history, weeks back.
-  // The installer rewrites ~/.wakatime.cfg, so the setting is added after it.
-  const noAiLogs = String.raw`perl -0pi -e 's/^sync_ai_disabled.*\n//mg; s/^\[settings\].*\n/$&sync_ai_disabled = true\n/m' ~/.wakatime.cfg`;
-  const noAiLogsWin =
-    "$f=\"$HOME\\.wakatime.cfg\"; (Get-Content $f) -notmatch '^sync_ai_disabled' -replace '^\\[settings\\]\\s*$', \"[settings]`r`nsync_ai_disabled = true\" | Set-Content $f";
-
+  // Written here rather than by Hackatime's installer, which signs editors in
+  // to Hackatime. The last line stops the plugin uploading AI tools' history.
   const macCmd = $derived(
-    `curl -fsSL https://raw.githubusercontent.com/hackclub/hackatime-setup/refs/heads/main/install.sh | bash -s -- ${apiKey} ${apiUrl} && ${noAiLogs}`,
+    `cp ~/.wakatime.cfg ~/.wakatime.cfg.bak 2>/dev/null; (umask 077; printf '%s\\n' '[settings]' 'api_url = ${apiUrl}' 'api_key = ${apiKey}' 'sync_ai_disabled = true' > ~/.wakatime.cfg) && chmod 600 ~/.wakatime.cfg`,
   );
   const winCmd = $derived(
-    `& ([scriptblock]::Create((irm https://raw.githubusercontent.com/hackclub/hackatime-setup/refs/heads/main/install.ps1))) -ApiKey ${apiKey} -ApiUrl ${apiUrl}; ${noAiLogsWin}`,
+    `$f="$HOME\\.wakatime.cfg"; if (Test-Path $f) { Copy-Item $f "$f.bak" }; Set-Content $f '[settings]','api_url = ${apiUrl}','api_key = ${apiKey}','sync_ai_disabled = true'`,
   );
 
   const isWindows = $derived(os === "windows");
   const command = $derived(isWindows ? winCmd : macCmd);
-  const videoTime = $derived(isWindows ? 54 : 219);
 
   // How to open a terminal and paste, per operating system.
   const INSTRUCTIONS: Record<OsKey, { open: string; paste: string }> = {
@@ -84,7 +77,7 @@
   <ScreenHeader
     emoji="/images/emojis/ms-lightning.svg"
     title="Let's do it!"
-    html="<b>Pick your operating system</b>, then follow the steps to run the setup command. It installs Verum and your editor plugins for you."
+    html="<b>Pick your operating system</b>, then follow the steps to point your editor at Verum."
   />
 
   <div class="mx-auto max-w-2xl space-y-4">
@@ -113,10 +106,11 @@
 
     <SetupCodeBlock code={command} />
 
-    <VideoTutorial
-      src={`https://www.youtube.com/embed/grriwsX5mIo?modestbranding=1&rel=0&t=${videoTime}`}
-      iframeTitle="Verum setup video tutorial"
-    />
+    <p class="text-left text-sm text-secondary">
+      Then, in your code editor, install the plugin called <b>WakaTime</b> and restart
+      the editor. In VS Code, open Extensions and search for WakaTime. Your old settings,
+      if you had any, are saved as .wakatime.cfg.bak.
+    </p>
   </div>
 
   <div class="text-center">

@@ -123,11 +123,11 @@
       >
         <div>
           <p class="font-medium text-surface-content">
-            Some of your AI time isn't counted
+            AI coding isn't counted here
           </p>
           <p class="text-sm text-muted">
-            AI coding counts at 90% for the first 3 hours each day, then less
-            and less, up to 4.5 hours a day.
+            Leaderboards count hand-written code only, so editor signals marked
+            as AI coding are left out.
           </p>
         </div>
         <Button

@@ -138,7 +138,7 @@
           onDone={() => goToStep("vscode-steps")}
         />
       {:else if step === "vscode-steps"}
-        <VsCodeSteps onDone={() => goToStep("finish")} />
+        <VsCodeSteps onDone={() => goToStep("terminal-command")} />
       {:else if step === "vscode-download"}
         <LinkScreen
           emoji="/images/emojis/ms-computer.svg"
@@ -154,11 +154,11 @@
           emoji="/images/emojis/ms-cool.svg"
           title="Awesome!"
           subtitle="Let's get you set up with Verum directly."
-          question="Are you comfortable with pasting a setup script in your terminal, or would you like to manually install each extension?"
+          question="Are you comfortable pasting a command in your terminal, or would you like to set up by hand?"
         >
           <TwoChoiceCard
-            label="Terminal (automatic)"
-            sublabel="Supports VSCode and its forks, Zed, JetBrains IDEs, Xcode, and more"
+            label="Terminal"
+            sublabel="One command, then install the WakaTime plugin in your editor"
             onclick={() => goToStep("terminal-command")}
           />
           <TwoChoiceCard

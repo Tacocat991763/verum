@@ -63,3 +63,11 @@ code (capture.py) and KDE (kde.py). AI log check written in docs/ai-logs.md.
 
 Next: hand tracking test on Windows and Mac, access to the other AI tools, decide on
 the website's AI log upload.
+
+Leaderboards count "coding" only. Docs rewritten for Verum. Setup no longer uses
+Hackatime's installer or extension. Readers added for Copilot, Codex, Gemini CLI,
+OpenCode, Cursor and Hermes; only Copilot and Hermes have been tried on real logs.
+Nothing deployed.
+
+Next: install and use Codex, Gemini CLI, OpenCode and Cursor once, check their readers,
+then push and redeploy.

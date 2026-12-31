@@ -1,8 +1,8 @@
 import { defineMeta } from "blume";
 
 export default defineMeta({
-  title: "Configuration",
+  title: "Projects and data",
   icon: "settings-2",
-  order: 3,
-  pages: ["index", "projects", "badges", "privacy", "plugin-settings"],
+  order: 4,
+  pages: ["privacy", "projects"],
 });

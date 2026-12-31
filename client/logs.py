@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-"""Reader for Claude Code logs. Another tool needs its own reader yielding Exchange objects."""
+"""The Exchange every reader yields, and the reader for Claude Code. Others are in readers.py."""
 import json
 import re
+import sys
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -32,8 +33,33 @@ def text_of(record):
     return REMINDER.sub("", "\n".join(parts)).strip()
 
 
+def seconds(when):
+    """An ISO 8601 time, or milliseconds since 1970, as seconds since 1970."""
+    if isinstance(when, (int, float)):
+        return when / 1000
+    return datetime.fromisoformat(when.replace("Z", "+00:00")).timestamp()
+
+
 def timestamp(record):
-    return datetime.fromisoformat(record["timestamp"].replace("Z", "+00:00")).timestamp()
+    return seconds(record["timestamp"])
+
+
+def pair(turns, cwd):
+    """Exchanges from one conversation's (role, id, time, text) turns, in order.
+
+    An exchange ends at the person's next message, so its id is that message's.
+    """
+    prompt, reply, replied_at, history = "", [], None, []
+    for role, key, at, text in turns:
+        if role == "assistant":
+            reply.append(text)
+            replied_at = at
+        elif role == "user":
+            said = "\n".join(t for t in reply if t)
+            if replied_at is not None:
+                yield Exchange(key, cwd, replied_at, at, prompt, said, text, history[-3:])
+                history.append((prompt, said))
+            prompt, reply, replied_at = text, [], None
 
 
 def exchanges(records, seen):
@@ -71,4 +97,17 @@ def all_exchanges(since, root=LOGS):
     for path in sorted(root.glob("*/*.jsonl")):
         if path.stat().st_mtime >= since:
             found += [e for e in exchanges(read_records(path), seen) if e.next_at >= since]
+    return sorted(found, key=lambda e: e.next_at)
+
+
+def every_tool(since):
+    """Exchanges from all the tools. One that cannot be read does not stop the rest."""
+    import readers
+
+    found = all_exchanges(since)
+    for read in readers.READERS:
+        try:
+            found += [e for e in read(since) if e.next_at >= since]
+        except Exception as error:  # a tool changed its format: say so and carry on
+            print(f"Could not read {read.__name__} logs: {type(error).__name__}: {error}", file=sys.stderr)
     return sorted(found, key=lambda e: e.next_at)

@@ -50,55 +50,21 @@ class LeaderboardUpdateJobTest < ActiveJob::TestCase
     assert_equal [ user.id ], board.entries.reload.pluck(:user_id)
   end
 
-  test "perform counts AI coding at 90% whether or not it was prompted" do
+  test "AI coding signals earn no time or streak" do
     freeze_time do
       agent_user = create_user(username: "lb_job_agent", github_uid: "GH_LEADERBOARD_JOB_AGENT")
+      mixed_user = create_user(username: "lb_job_mixed", github_uid: "GH_LEADERBOARD_JOB_MIXED")
 
       start = 3.hours.ago
-      (0..40).each { |minute| create_ai_heartbeat(user: agent_user, time: start + minute.minutes) }
+      create_session(user: agent_user, start:, hours: 1, category: "ai coding")
+      create_session(user: mixed_user, start:, hours: 1, category: "coding")
+      create_session(user: mixed_user, start: start + 90.minutes, hours: 1, category: "ai coding")
 
       LeaderboardUpdateJob.perform_now(:daily, Date.current, force_update: true)
 
       board = Leaderboard.find_by!(start_date: Date.current, period_type: :daily, timezone_utc_offset: nil)
-      entry = board.entries.find_by!(user_id: agent_user.id)
-
-      assert_equal (40.minutes * 0.9).to_i, entry.total_seconds
-      assert_equal (40.minutes * 0.1).to_i, entry.discounted_ai_seconds
-    end
-  end
-
-  test "perform deflates AI coding on a curve that resets each day" do
-    freeze_time do
-      human_user = create_user(username: "lb_job_human", github_uid: "GH_LEADERBOARD_JOB_HUMAN")
-      mixed_user = create_user(username: "lb_job_mixed", github_uid: "GH_LEADERBOARD_JOB_MIXED")
-      split_user = create_user(username: "lb_job_split", github_uid: "GH_LEADERBOARD_JOB_SPLIT")
-      binge_user = create_user(username: "lb_job_binge", github_uid: "GH_LEADERBOARD_JOB_BINGE")
-
-      date = Date.current
-      day_one = (date - 3.days).beginning_of_day + 1.hour
-      day_two = (date - 2.days).beginning_of_day + 1.hour
-
-      create_session(user: human_user, start: day_one, hours: 6, category: "coding")
-      create_session(user: mixed_user, start: day_one, hours: 2, category: "coding")
-      create_session(user: mixed_user, start: day_one + 2.hours, hours: 6, category: "ai coding")
-      create_session(user: split_user, start: day_one, hours: 6, category: "ai coding")
-      create_session(user: split_user, start: day_two, hours: 6, category: "ai coding")
-      create_session(user: binge_user, start: day_one, hours: 12, category: "ai coding")
-
-      LeaderboardUpdateJob.perform_now(:last_7_days, date, force_update: true)
-
-      board = Leaderboard.find_by!(start_date: date, period_type: :last_7_days, timezone_utc_offset: nil)
-      totals = board.entries.pluck(:user_id, :total_seconds).to_h
-      six_hours_of_ai = LeaderboardEntry.credited_ai_seconds(6.hours.to_i)
-
-      assert_equal 6.hours.to_i, totals[human_user.id]
-      assert_equal (2.hours + six_hours_of_ai).round, totals[mixed_user.id]
-      # Day two's first heartbeat also earns the capped two minute gap since day one.
-      assert_equal (six_hours_of_ai + LeaderboardEntry.credited_ai_seconds(6.hours.to_i + 2.minutes.to_i)).round, totals[split_user.id]
-      assert_equal LeaderboardEntry.credited_ai_seconds(12.hours.to_i).round, totals[binge_user.id]
-      assert_operator totals[split_user.id], :>, totals[binge_user.id]
-      assert_equal 12.hours.to_i - totals[binge_user.id], board.entries.find_by!(user_id: binge_user.id).discounted_ai_seconds
-      assert_equal 0, board.entries.find_by!(user_id: human_user.id).discounted_ai_seconds
+      assert_equal({ mixed_user.id => 1.hour.to_i }, board.entries.pluck(:user_id, :total_seconds).to_h)
+      assert_equal 0, board.entries.sole.discounted_ai_seconds
     end
   end
 
@@ -117,18 +83,6 @@ class LeaderboardUpdateJobTest < ActiveJob::TestCase
         source_type: :test_entry
       )
     end
-  end
-
-  def create_ai_heartbeat(user:, time:)
-    create(:heartbeat, user: user,
-      entity: "src/agent.rb",
-      type: "file",
-      category: "ai coding",
-      editor: "claude-code",
-      time: time.to_f,
-      project: "leaderboard-job-test",
-      source_type: :test_entry
-    )
   end
 
   def create_user(username:, github_uid:)

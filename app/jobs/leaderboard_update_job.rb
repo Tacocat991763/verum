@@ -34,7 +34,7 @@ class LeaderboardUpdateJob < ApplicationJob
       data = durations.transform_values { |other, ai_by_day| (other + ai_by_day.sum { LeaderboardEntry.credited_ai_seconds(it) }).round }
                       .filter { |_, seconds| seconds > 60 }
 
-      streaks = Heartbeat.daily_streaks_for_users(data.keys, exclude_browser_time: true)
+      streaks = Heartbeat.where(category: "coding").daily_streaks_for_users(data.keys, exclude_browser_time: true)
 
       entries = data.map do |user_id, seconds|
         { leaderboard_id: board.id, user_id:, total_seconds: seconds,

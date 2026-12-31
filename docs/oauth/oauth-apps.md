@@ -2,16 +2,16 @@
 title: OAuth apps
 ---
 
-Build integrations with Hackatime using OAuth 2.0. Create an OAuth app to let users authorize your application to access their Hackatime data.
+Build integrations with Verum using OAuth 2.0. Create an OAuth app to let users authorize your application to access their Verum data.
 
 ## Creating an OAuth app
 
-1. Sign in to your Hackatime account
-2. Go to [My OAuth Apps](https://hackatime.hackclub.com/oauth/applications)
+1. Sign in to your Verum account
+2. Go to [My OAuth Apps](https://verum.screaminbanana.hackclub.app/oauth/applications)
 3. Click **New Application**
 4. Fill in the form:
    - **Name** - a human-readable name for your app (shown on the consent screen)
-   - **Redirect URIs** - one URI per line where users are sent after authorizing (e.g. `https://sinerider.com/auth/callback`)
+   - **Redirect URIs** - one URI per line where users are sent after authorizing (e.g. `https://example.com/auth/callback`)
    - **Scopes** - the permissions your app needs (see [Scopes](#scopes) below)
    - **Confidential** - check this if your app can keep a client secret safe (server-side apps). Leave unchecked for native/mobile/SPA apps.
 5. Click **Submit**
@@ -25,9 +25,10 @@ Scopes control what data your app can access. It's a good idea to only request t
 | Scope | Description | Granted by Default |
 |-------|-------------|-------------------|
 | `profile` | Access basic profile information (user ID, email addresses, Slack ID, GitHub username, trust factor) | Yes |
-| `read` | View basic info about the user's Hackatime account | No |
+| `read` | View basic info about the user's Verum account | No |
 | `admin` | Access the [Admin API](#admin-api-access) on the authorizing user's behalf, subject to their role permissions. | No |
-| `api_keys` | Read the user's Hackatime API key with [`/api/v1/authenticated/api_keys`](#get-apiv1authenticatedapi_keys). | No |
+| `recorder` | Upload AI time, used by the [Verum recorder](/ai-time). | No |
+| `api_keys` | Read the user's Verum API key with [`/api/v1/authenticated/api_keys`](#get-apiv1authenticatedapi_keys). | No |
 
 If you don't specify any scopes, only the `profile` scope is granted.
 
@@ -42,26 +43,24 @@ scope=profile+read
 - Only **admin+** users (`admin`, `superadmin`, `ultraadmin`) can attach the `admin` scope to an OAuth application.
 - **Viewers and admin+ users** (`viewer`, `admin`, `superadmin`, `ultraadmin`) can authorize an approved application requesting the `admin` scope. The token does not grant permissions beyond the authorizing user's role.
 - Apps with the `admin` scope must be **confidential** (server-side clients that can keep a secret).
-- **This scope requires approval from Hack Club HQ to use.** It won't work if you try to use it without permission!
+- Only Verum's staff can add this scope to an app.
 
 ### API keys scope restrictions
 
-A user's API key can send and read all of their coding activity, so **the `api_keys` scope needs approval from Hackatime staff**. You can't add it to your app yourself. Ask in [#hackatime-help](https://hackclub.slack.com/archives/C07MQ845X1F) and say what your app needs the key for.
+A user's API key can send and read all of their coding activity, so only Verum's staff can add the `api_keys` scope to an app. You can't add it yourself.
 
 Once staff add the scope to your app, include `api_keys` in the `scope` parameter of your authorization URL. Tokens your users already have don't gain the new scope, so they need to authorize your app again.
 
-Apps created before the `api_keys` scope existed can keep reading API keys without it **until 31 January 2027**. After that, they need the scope like every other app. If nobody but the app's owner had authorized it by 28 December 2026, only the owner keeps this access, and everyone else needs the scope straight away.
-
 ## Authorization flow
 
-Hackatime supports the standard **Authorization Code** flow. PKCE (Proof Key for Code Exchange) is also supported for public clients.
+Verum supports the standard **Authorization Code** flow. PKCE (Proof Key for Code Exchange) is also supported for public clients.
 
 ### Step 1: Redirect users to authorize endpoint
 
 Send users to the authorization endpoint:
 
 ```
-GET https://hackatime.hackclub.com/oauth/authorize
+GET https://verum.screaminbanana.hackclub.app/oauth/authorize
 ```
 
 **Parameters:**
@@ -79,7 +78,7 @@ GET https://hackatime.hackclub.com/oauth/authorize
 **Example:**
 
 ```
-https://hackatime.hackclub.com/oauth/authorize?client_id=YOUR_CLIENT_ID&redirect_uri=https://sinerider.com/auth/callback&response_type=code&scope=profile+read&state=random_string
+https://verum.screaminbanana.hackclub.app/oauth/authorize?client_id=YOUR_CLIENT_ID&redirect_uri=https://example.com/auth/callback&response_type=code&scope=profile+read&state=random_string
 ```
 
 ### Step 2: Handle the callback
@@ -87,7 +86,7 @@ https://hackatime.hackclub.com/oauth/authorize?client_id=YOUR_CLIENT_ID&redirect
 After the user authorizes (or denies), they are redirected to your `redirect_uri` with a `code` parameter:
 
 ```
-https://sinerider.com/auth/callback?code=AUTHORIZATION_CODE&state=random_string
+https://example.com/auth/callback?code=AUTHORIZATION_CODE&state=random_string
 ```
 
 If the user denies authorization, the callback includes an `error` parameter instead.
@@ -97,7 +96,7 @@ If the user denies authorization, the callback includes an `error` parameter ins
 Make a `POST` request to the token endpoint to exchange the authorization code for an access token:
 
 ```
-POST https://hackatime.hackclub.com/oauth/token
+POST https://verum.screaminbanana.hackclub.app/oauth/token
 ```
 
 **Parameters (form-encoded body):**
@@ -123,14 +122,14 @@ POST https://hackatime.hackclub.com/oauth/token
 }
 ```
 
-Access tokens are long-lived (approximately 16 years) so you typically don't need to worry about refreshing them. Unless, of course, you want your Hackatime app to keep working after 16 years...
+Access tokens are long-lived (approximately 16 years) so you typically don't need to worry about refreshing them. 
 
 ### Step 4: Make API requests
 
 Use the access token in the `Authorization` header:
 
 ```
-GET https://hackatime.hackclub.com/api/v1/authenticated/me
+GET https://verum.screaminbanana.hackclub.app/api/v1/authenticated/me
 Authorization: Bearer YOUR_ACCESS_TOKEN
 ```
 
@@ -139,7 +138,7 @@ Authorization: Bearer YOUR_ACCESS_TOKEN
 With a token that includes the `admin` scope, call Admin API endpoints the same way (instead of minting an Admin API key):
 
 ```
-GET https://hackatime.hackclub.com/api/admin/v1/check
+GET https://verum.screaminbanana.hackclub.app/api/admin/v1/check
 Authorization: Bearer YOUR_ACCESS_TOKEN
 ```
 
@@ -158,9 +157,9 @@ Returns information about the authenticated user.
 ```json
 {
   "id": 123,
-  "emails": ["liam@sinerider.com"],
-  "slack_id": "U059VC0UDEU",
-  "github_username": "liamcal",
+  "emails": ["you@example.com"],
+  "slack_id": "U0123456789",
+  "github_username": "octocat",
   "trust_factor": {
     "trust_level": "green",
     "trust_value": 2
@@ -266,9 +265,9 @@ If the user has no heartbeats (excluding setup test entries), the endpoint retur
 
 ### GET /api/v1/authenticated/api_keys
 
-**Required scope:** `api_keys`, which [needs staff approval](#api-keys-scope-restrictions)
+**Required scope:** `api_keys`, which [must be added by staff](#api-keys-scope-restrictions)
 
-Returns a Hackatime API key that belongs to the user and was issued to your app. It works like the user's own key, but each app gets a separate one, so calling again returns the same key. The key stops working when the user removes your app in their settings, or when Hackatime staff revoke the keys issued to your app.
+Returns a Verum API key that belongs to the user and was issued to your app. It works like the user's own key, but each app gets a separate one, so calling again returns the same key. The key stops working when the user removes your app in their settings, or when Verum staff revoke the keys issued to your app.
 
 **Response:**
 
@@ -284,7 +283,7 @@ Returns a Hackatime API key that belongs to the user and was issued to your app.
 
 Users can revoke access to your app at any time:
 
-1. Go to [Privacy & Security](https://hackatime.hackclub.com/my/settings/privacy#authorized_applications)
+1. Go to [Privacy & Security](https://verum.screaminbanana.hackclub.app/my/settings/privacy#authorized_applications)
 2. Click **Revoke** next to the app
 
 ### Programmatically
@@ -292,7 +291,7 @@ Users can revoke access to your app at any time:
 You can revoke a token by calling the revoke endpoint:
 
 ```
-POST https://hackatime.hackclub.com/oauth/revoke
+POST https://verum.screaminbanana.hackclub.app/oauth/revoke
 ```
 
 **Parameters:**
@@ -316,13 +315,11 @@ You can also leave the **Confidential** checkbox unchecked and omit the `client_
 
 ## App verification
 
-New OAuth apps are marked as **unverified**. Unverified apps trigger a warning on the consent screen telling users the app has not been reviewed. To get your app verified, shoot Mahad a DM on the Slack! Verified apps:
+New OAuth apps are marked as **unverified**, and the consent screen warns users that the app has not been reviewed. Verum's admins can mark an app as verified. Verified apps:
 
 - Don't show an "unverified" warning during authorization
 - Have their name locked to prevent impersonation (only admins can rename them)
 
-## Need help?
+## API reference
 
-- Check the [interactive API docs](https://hackatime.hackclub.com/api-docs) for full endpoint details.
-- Ask in [#hackatime-help](https://hackclub.slack.com/archives/C07MQ845X1F) on Slack.
-- [Open an issue](https://github.com/hackclub/hackatime/issues) on GitHub.
+See the [interactive API docs](https://verum.screaminbanana.hackclub.app/api-docs) for more endpoints, or fetch the OpenAPI spec from `/openapi.json`.

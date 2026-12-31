@@ -112,7 +112,7 @@
     {
       title: "Less AI tracking features",
       description:
-        "WakaTime is much more suited to your needs if you need detailed stats on things like token usage. Whilst we do track AI coding time, and show things like AI vs human coding time, we aren't super interested in adding more AI stuff to Verum.",
+        "WakaTime is much more suited to your needs if you need detailed stats on things like token usage. Whilst we do check AI time, and show it beside hand-written time, we aren't super interested in adding more AI stuff to Verum.",
     },
   ];
 

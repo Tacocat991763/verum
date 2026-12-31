@@ -11,13 +11,6 @@
     buttonLabel?: string;
   }[] = [
     {
-      name: "Hackatime Desktop",
-      source: "https://github.com/hackclub/hackatime-desktop",
-      description:
-        "Desktop app for Hackatime. Runs on Mac, Windows, and Linux.",
-      install: "https://github.com/hackclub/hackatime-desktop/releases",
-    },
-    {
       name: "Cattatime",
       source: "https://github.com/joysudo/catatime/tree/master",
       description:

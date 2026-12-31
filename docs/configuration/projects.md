@@ -1,37 +1,19 @@
 ---
-title: Projects and GitHub
+title: Projects
 ---
 
-Hackatime creates projects from the project name sent by your editor plugin. By default, WakaTime-compatible plugins usually detect that name from version control or your editor workspace.
+## Project names
 
-## Set a stable project name
+Editor plugins usually take the project name from version control or your editor's workspace. The recorder uses the Git repository's folder name, or the current folder's name outside a repository.
 
-Create a `.wakatime-project` file in the project root when automatic detection chooses the wrong name. Put the desired project name on the first line:
+If a plugin picks the wrong name, put the one you want on the first line of a `.wakatime-project` file in the project root:
 
 ```text title=".wakatime-project"
-hackatime
+my-project
 ```
 
-An empty file uses the folder name. An optional second line overrides the branch name. This file is different from a `.wakatime` file, which contains project-specific plugin settings.
+This file is read by editor plugins, not by the recorder. Each distinct name is a separate project, so choose it early.
 
-Choose the name before accumulating substantial activity. Hackatime treats each distinct name as a separate project.
+## Share or archive
 
-## Connect GitHub
-
-Open [Projects](https://hackatime.hackclub.com/my/projects) and select **Sign in with GitHub**. Hackatime scans repositories available to your GitHub account and organisations, then matches unmapped projects by name.
-
-Automatic matching links the repository to the coding project; it does not import GitHub activity or change your recorded coding time.
-
-To correct a match:
-
-1. Open [Projects](https://hackatime.hackclub.com/my/projects).
-2. Select the edit action beside the project.
-3. Enter a GitHub repository URL that your connected account can access.
-
-Hackatime currently supports GitHub repository links only. Private repositories remain subject to GitHub access checks.
-
-## Share or archive a project
-
-Sharing creates a link-visible project statistics page. Anyone with that link may see the project statistics, so review the project name and data before enabling it.
-
-Archiving removes a project from normal project lists and most statistics without deleting its heartbeats. You can switch to archived projects and restore it later.
+On the [Projects page](https://verum.screaminbanana.hackclub.app/my/projects) you can share a project, which creates a statistics page that anyone with the link can see, or archive it, which hides it from most lists and statistics without deleting its heartbeats.

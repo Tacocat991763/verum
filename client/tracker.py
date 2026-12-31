@@ -24,7 +24,7 @@ DEFAULTS = {
     "server": "http://localhost:3000",
     "token": "",
     "tool_apps": ["claude", "code", "codium", "konsole", "kitty", "alacritty",
-                  "ghostty", "jetbrains", "nvim", "zed", "cursor", "godot"],
+                  "ghostty", "jetbrains", "nvim", "zed", "cursor", "godot", "hermes", "opencode"],
     "redact_words": [],
 }
 
@@ -55,7 +55,7 @@ def save_new_blocks(settings, since):
     segments = lines(ACTIVITY)
     known = {b["id"] for b in lines(BLOCKS)}
     with open(BLOCKS, "a") as f:
-        for e in logs.all_exchanges(since):
+        for e in logs.every_tool(since):
             if e.id not in known and e.replied_at >= since and e.next_at < time.time() - 10:
                 f.write(json.dumps(core.make_block(e, segments, settings["redact_words"])) + "\n")
     if not settings["token"]:
@@ -78,7 +78,7 @@ def all_blocks(settings, days):
     since = time.time() - days * 86400
     blocks = {b["id"]: b for b in lines(BLOCKS) if b["next_at"] >= since}
     segments = lines(ACTIVITY)
-    for e in logs.all_exchanges(since):
+    for e in logs.every_tool(since):
         if e.id not in blocks:
             blocks[e.id] = core.make_block(e, segments, settings["redact_words"])
     return sorted(blocks.values(), key=lambda b: b["next_at"])

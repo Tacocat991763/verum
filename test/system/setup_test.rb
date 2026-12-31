@@ -18,26 +18,26 @@ class SetupTest < ApplicationSystemTestCase
     assert_text "Welcome to Verum!"
     click_on "Yes, I have an editor installed"
 
-    assert_text "Are you comfortable with pasting a setup script in your terminal, or would you like to manually install each extension?"
-    click_on "Terminal (automatic)"
+    assert_text "Are you comfortable pasting a command in your terminal, or would you like to set up by hand?"
+    click_on "One command, then install the WakaTime plugin"
 
     # Non-Windows user agents default to a Unix shell command.
-    assert_text "curl -fsSL"
+    assert_text "sync_ai_disabled"
 
     click_on "Windows"
-    assert_text "install.ps1"
+    assert_text "Set-Content"
     assert_text "type \"PowerShell\""
 
     click_on "macOS"
-    assert_text "curl -fsSL"
+    assert_text "sync_ai_disabled"
     assert_text "Spotlight"
 
     click_on "Linux"
-    assert_text "curl -fsSL"
+    assert_text "sync_ai_disabled"
     assert_text "Ctrl + Alt + T"
 
     click_on "WSL"
-    assert_text "curl -fsSL"
+    assert_text "sync_ai_disabled"
     assert_text "type wsl"
 
     click_on "I'm done!"
@@ -54,7 +54,10 @@ class SetupTest < ApplicationSystemTestCase
     assert_text "github.com/codespaces"
 
     click_on "Continue"
-    assert_text "Install \"Hackatime Time Tracker\""
+    assert_text "Install \"WakaTime\""
+
+    click_on "Next"
+    assert_text "sync_ai_disabled"
 
     click_on "I'm done!"
     assert_text "Fair Play Policy"

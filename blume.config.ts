@@ -114,18 +114,19 @@ const themeScript = `(() => {
 })();`;
 
 export default defineConfig({
-  title: "Hackatime Docs",
+  title: "Verum Docs",
   description:
-    "Learn how to set up Hackatime, track your coding time, and build integrations.",
+    "Set up Verum, track your coding and AI time, and build integrations.",
   basePath: "/docs",
   logo: {
-    image: "/images/new-icon-rounded.png",
-    text: "Hackatime",
+    image: "/images/verum-icon.svg",
+    text: "Verum",
     href: "/",
   },
   github: {
-    owner: "hackclub",
-    repo: "hackatime",
+    owner: "Tacocat991763",
+    repo: "verum",
+    branch: "verum-hackatime",
   },
   navigation: {
     sidebar: {
@@ -150,14 +151,26 @@ export default defineConfig({
     radius: "lg",
   },
   deployment: {
-    site: "https://hackatime.hackclub.com",
+    site: "https://verum.screaminbanana.hackclub.app",
   },
+  // Old addresses of pages that moved.
   redirects: [
-    {
-      from: "/getting-started/configuration",
-      to: "/configuration",
-      status: 301,
-    },
+    { from: "/getting-started/installation", to: "/editors", status: 301 },
+    { from: "/getting-started/configuration", to: "/configuration/privacy", status: 301 },
+    { from: "/configuration", to: "/configuration/privacy", status: 301 },
+    { from: "/configuration/plugin-settings", to: "/editors", status: 301 },
+    { from: "/troubleshooting/hackatime-stuck-initialised", to: "/troubleshooting", status: 301 },
+    { from: "/editors/intellij-idea", to: "/editors/jetbrains", status: 301 },
+    { from: "/editors/pycharm", to: "/editors/jetbrains", status: 301 },
+    { from: "/editors/webstorm", to: "/editors/jetbrains", status: 301 },
+    { from: "/editors/clion", to: "/editors/jetbrains", status: 301 },
+    { from: "/editors/goland", to: "/editors/jetbrains", status: 301 },
+    { from: "/editors/rider", to: "/editors/jetbrains", status: 301 },
+    { from: "/editors/rubymine", to: "/editors/jetbrains", status: 301 },
+    { from: "/editors/phpstorm", to: "/editors/jetbrains", status: 301 },
+    { from: "/editors/rustrover", to: "/editors/jetbrains", status: 301 },
+    { from: "/editors/datagrip", to: "/editors/jetbrains", status: 301 },
+    { from: "/editors/android-studio", to: "/editors/jetbrains", status: 301 },
   ],
   analytics: [
     script({
@@ -188,7 +201,7 @@ export default defineConfig({
   seo: {
     og: {
       enabled: true,
-      logo: "/images/hackatime-icon.svg",
+      logo: "/images/verum-icon.svg",
       palette: {
         accent: defaultTheme.preview.primary,
         background: defaultTheme.preview.darker,
@@ -201,6 +214,5 @@ export default defineConfig({
     sitemap: true,
     robots: false,
     structuredData: true,
-    x: { handle: "@hackclub" },
   },
 });
