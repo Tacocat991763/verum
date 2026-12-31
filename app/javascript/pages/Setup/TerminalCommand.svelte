@@ -30,11 +30,14 @@
 
   let os: OsKey = $state(untrack(() => normalizeOs(setupOs)));
 
+  // The installer sends time to Hackatime unless told otherwise, so name this server.
+  const apiUrl = `${typeof window === "undefined" ? "" : window.location.origin}/api/hackatime/v1`;
+
   const macCmd = $derived(
-    `curl -fsSL https://raw.githubusercontent.com/hackclub/hackatime-setup/refs/heads/main/install.sh | bash -s -- ${apiKey}`,
+    `curl -fsSL https://raw.githubusercontent.com/hackclub/hackatime-setup/refs/heads/main/install.sh | bash -s -- ${apiKey} ${apiUrl}`,
   );
   const winCmd = $derived(
-    `& ([scriptblock]::Create((irm https://raw.githubusercontent.com/hackclub/hackatime-setup/refs/heads/main/install.ps1))) -ApiKey ${apiKey}`,
+    `& ([scriptblock]::Create((irm https://raw.githubusercontent.com/hackclub/hackatime-setup/refs/heads/main/install.ps1))) -ApiKey ${apiKey} -ApiUrl ${apiUrl}`,
   );
 
   const isWindows = $derived(os === "windows");
