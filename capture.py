@@ -88,6 +88,26 @@ def mouse_devices():
     return found
 
 
+def open_mice(mice):
+    """Open any mouse not already open. mice maps file descriptor to path."""
+    for path in mouse_devices():
+        if path not in mice.values():
+            try:
+                mice[os.open(path, os.O_RDONLY | os.O_NONBLOCK)] = path
+            except OSError as error:
+                print(f"Cannot read mouse {path}: {error.strerror}. Scrolling will be missed.")
+
+
+def read_mouse(mice, fd):
+    """Events from one mouse. A mouse that went to sleep or was unplugged is dropped."""
+    try:
+        return os.read(fd, 24 * 64)
+    except OSError:
+        os.close(fd)
+        del mice[fd]
+        return b""
+
+
 class FrontWatcher:
     """A temporary KWin script that reports only 'tool', 'other' or 'unknown'."""
 
@@ -138,11 +158,7 @@ def record(activity_file, tool_apps, on_tick=lambda: None, seconds=None):
     signal.signal(signal.SIGTERM, stop)
     idle, front = IdleWatcher(), FrontWatcher(tool_apps)
     mice = {}
-    for path in mouse_devices():
-        try:
-            mice[os.open(path, os.O_RDONLY | os.O_NONBLOCK)] = path
-        except OSError as error:
-            print(f"Cannot read mouse {path}: {error.strerror}. Scrolling will be missed.")
+    open_mice(mice)
     print(f"Recording with {len(mice)} mouse device(s). Ctrl+C to stop.")
 
     segment, last_mouse, scrolled = None, 0.0, False
@@ -161,7 +177,7 @@ def record(activity_file, tool_apps, on_tick=lambda: None, seconds=None):
                 elif source is front.journal.stdout:
                     front.read()
                 else:
-                    data = os.read(source, 24 * 64)
+                    data = read_mouse(mice, source)
                     for offset in range(0, len(data) - 23, 24):
                         _, _, kind, code, _ = struct.unpack_from("llHHi", data, offset)
                         if kind == 2:  # relative movement
@@ -185,6 +201,7 @@ def record(activity_file, tool_apps, on_tick=lambda: None, seconds=None):
                 segment = {"start": now, "end": now, **state}
             if now - last_tick >= 30:
                 last_tick = now
+                open_mice(mice)  # a mouse that woke up or was plugged back in
                 on_tick()
     except KeyboardInterrupt:
         pass
