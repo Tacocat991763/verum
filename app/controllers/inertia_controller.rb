@@ -80,6 +80,7 @@ class InertiaController < ApplicationController
     if current_user
       links += [
         inertia_link("Projects", my_projects_path, active: request.path.start_with?("/my/projects")),
+        inertia_link("AI time", my_ai_time_path, active: helpers.current_page?(my_ai_time_path)),
         inertia_link("Docs", "/docs", active: request.path.start_with?("/docs"), inertia: false),
         inertia_link("Extensions", extensions_path, active: helpers.current_page?(extensions_path)),
         inertia_link("Settings", my_settings_path, active: request.path.start_with?("/my/settings")),
@@ -106,6 +107,7 @@ class InertiaController < ApplicationController
 
   ADMIN_NAV_LINKS = [
     [ :admin_timeline_path, "Review Timeline" ],
+    [ :admin_ai_blocks_path, "AI Time Review", "/admin/ai_blocks" ],
     [ :admin_trust_level_audit_logs_path, "Trust Level Logs", "/admin/trust_level_audit_logs" ],
     [ :admin_admin_api_keys_path, "Admin API Keys", "/admin/admin_api_keys" ],
     [ :admin_leaderboard_shadowbans_path, "Leaderboard Shadowbans", "/admin/leaderboard_shadowbans" ]

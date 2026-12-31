@@ -1,0 +1,53 @@
+require 'swagger_helper'
+
+RSpec.describe 'Api::V1::Ai', type: :request do
+  path '/api/v1/ai/fingerprints' do
+    post('Record block fingerprints') do
+      tags 'AI time'
+      description 'Sent by the Verum recorder while it records. Takes a user API key as a Bearer token.'
+      security [ { Bearer: [] } ]
+      consumes 'application/json'
+      parameter name: :body, in: :body, schema: {
+        type: :object,
+        properties: { fingerprints: { type: :array, items: { type: :string }, maxItems: 500 } },
+        required: [ 'fingerprints' ]
+      }
+
+      response(204, 'recorded') do
+        let(:Authorization) { "Bearer #{User.create!(timezone: 'UTC').api_keys.create!(name: 'recorder').token}" }
+        let(:body) { { fingerprints: [ 'a' * 64 ] } }
+        run_test!
+      end
+
+      response(401, 'missing or invalid API key') do
+        let(:Authorization) { 'Bearer invalid' }
+        let(:body) { { fingerprints: [ 'a' * 64 ] } }
+        run_test!
+      end
+    end
+  end
+
+  path '/api/v1/ai/blocks' do
+    post('Submit one AI block') do
+      tags 'AI time'
+      description 'One reply and next prompt. The text is rated and then discarded. Sending a block again returns the first result.'
+      security [ { Bearer: [] } ]
+      consumes 'application/json'
+      produces 'application/json'
+      parameter name: :body, in: :body, schema: {
+        type: :object,
+        properties: {
+          project: { type: :string }, repo: { type: :string }, git: { type: :object, nullable: true },
+          block: { type: :object }
+        },
+        required: %w[project block]
+      }
+
+      response(422, 'malformed block') do
+        let(:Authorization) { "Bearer #{User.create!(timezone: 'UTC').api_keys.create!(name: 'recorder').token}" }
+        let(:body) { { project: 'game', block: {} } }
+        run_test!
+      end
+    end
+  end
+end

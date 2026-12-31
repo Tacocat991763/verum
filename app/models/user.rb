@@ -195,6 +195,8 @@ class User < ApplicationRecord
   has_many :heartbeat_exclusions, dependent: :destroy
   has_one :active_poison, -> { active.poison }, class_name: "HeartbeatExclusion"
   has_many :goals, dependent: :destroy
+  has_many :ai_blocks, dependent: :delete_all
+  has_many :ai_fingerprints, dependent: :delete_all
   has_many :documentation_feedbacks, dependent: :destroy
   has_many :email_addresses, dependent: :destroy
   has_many :email_verification_requests, dependent: :destroy

@@ -72,6 +72,7 @@ Rails.application.routes.draw do
       get "timeline/leaderboard_users", to: "timeline#leaderboard_users"
 
       resources :trust_level_audit_logs, only: [ :index, :show ]
+      resources :ai_blocks, only: :index
       # Viewers are allowed to LIST/SHOW their own admin api keys, but the
       # `:create`/`:destroy` actions are gated to admin+ inside the
       # controller (see Admin::AdminApiKeysController).
@@ -212,6 +213,7 @@ Rails.application.routes.draw do
   get "my/settings/data", to: redirect("/my/settings/imports_exports")
 
   namespace :my, defaults: { export: true } do
+    get "ai_time", to: "ai_time#show", as: :ai_time
     resources :heartbeat_imports, only: [ :create, :show ] do
       get :wakatime_download_link, on: :collection
       get :wakatime_authorize, on: :collection
@@ -248,6 +250,12 @@ Rails.application.routes.draw do
   namespace :api do
     # This is our own API– don't worry about compatibility.
     namespace :v1 do
+      # Sent by the Verum recorder.
+      namespace :ai do
+        resources :fingerprints, only: :create
+        resources :blocks, only: :create
+      end
+
       get "leaderboard", to: "leaderboard#daily"
       get "leaderboard/daily", to: "leaderboard#daily"
       get "leaderboard/weekly", to: "leaderboard#weekly"

@@ -1,0 +1,88 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+import json
+import time
+import unittest
+
+import core
+import logs
+from pii import redact
+
+
+def record(kind, uuid, at, text):
+    stamp = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(at))
+    r = {"type": kind, "uuid": uuid, "cwd": "/home/someone/game", "timestamp": stamp,
+         "message": {"content": [{"type": "text", "text": text}]}}
+    if kind == "user":
+        r["origin"] = {"kind": "human"}
+    return r
+
+
+def example(start):
+    records = [record("user", "a", start, "why is my jump floaty, mail me at kid@example.com"),
+               record("assistant", "b", start + 10, "gravity " * 600),
+               record("user", "c", start + 910, "okay")]
+    (e,) = logs.exchanges(records, set())
+    return e
+
+
+def segments(e, scroll=True):
+    return [{"start": e.replied_at, "end": e.next_at, "front": "tool", "typing": False, "scroll": scroll}]
+
+
+class Rules(unittest.TestCase):
+    def setUp(self):
+        self.e = example(int(time.time()) - 1000)
+
+    def test_reading_is_capped(self):
+        block = core.make_block(self.e, segments(self.e))
+        self.assertEqual(core.count(block)[0], 360)  # 600 words at 100 wpm, not 900 s
+
+    def test_long_reply_without_scrolling_gets_no_reading(self):
+        block = core.make_block(self.e, segments(self.e, scroll=False))
+        self.assertEqual(core.count(block)[0], 0)
+
+    def test_afk_in_the_tool_is_not_reading(self):
+        start, end = self.e.replied_at, self.e.next_at
+        seg = {"front": "tool", "typing": False, "scroll": False, "active": False}
+        away = [{**seg, "start": start, "end": end - 20},
+                {**seg, "start": end - 20, "end": end, "active": True, "scroll": True}]
+        block = core.make_block(self.e, away)
+        self.assertEqual(core.count(block)[0], 20)
+        self.assertEqual(core.place(away, block, 20), [(block["next_at"] - 20, block["next_at"])])
+
+    def test_unrecorded_time_is_not_counted(self):
+        self.assertEqual(core.count(core.make_block(self.e, []))[0], 0)
+
+    def test_overlap_counts_once(self):
+        self.assertEqual(core.union_seconds([(0, 60), (30, 90)]), 90)
+
+    def test_hands_on_work_bridges_short_pauses_only(self):
+        def seg(start, end, front="tool", active=True):
+            return {"start": start, "end": end, "front": front, "active": active, "typing": active, "scroll": False}
+
+        segments = [seg(0, 10), seg(10, 40, active=False), seg(40, 50),
+                    seg(50, 55, "other"), seg(55, 60), seg(200, 210)]
+        self.assertEqual(core.work_spans(segments), [(0, 50), (55, 60), (200, 210)])
+        self.assertEqual(list(core.subtract((0, 50), [(10, 20), (45, 90)])), [(0, 10), (20, 45)])
+
+    def test_filter(self):
+        text, n = redact("a@b.co /home/sam/x password=hunter22 sk-abcdefghijklmnopqrstu 555-123-4567")
+        for secret in ("a@b.co", "sam", "hunter22", "sk-abc", "4567"):
+            self.assertNotIn(secret, text)
+        self.assertEqual(n, 5)
+
+
+class SharedHashes(unittest.TestCase):
+    """The same values are in test/models/ai_block_test.rb, so both languages stay in step."""
+
+    def test_fingerprint_and_text_hash(self):
+        text = {"history": [["a", "b"]], "prompt": "why", "reply": "gravity é", "next_prompt": "okay"}
+        block = {"id": "c", "project": "game", "replied_at": 1000.0, "next_at": 1900.5,
+                 "reply_words": 600, "next_words": 1, "measured": True, "tool_s": 360.0,
+                 "typing_s": 0.0, "scrolled": False, "text_hash": core.text_digest(text)}
+        self.assertEqual(core.text_digest(text), "07bc3d6e3a2aef5bb1fe0d9da5c1dcdec8ef116143b2e61a2f79775795df27ea")
+        self.assertEqual(core.fingerprint(block), "0cbbe8ecd280f319a153b7aef5580a7ea72fe8d539f5ca189c86c247046c8abe")
+
+
+if __name__ == "__main__":
+    unittest.main()

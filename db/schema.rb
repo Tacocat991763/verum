@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_31_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_31_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -60,6 +60,38 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_000000) do
     t.index ["token_bidx"], name: "index_admin_api_keys_on_token_bidx", unique: true
     t.index ["user_id", "name"], name: "index_admin_api_keys_on_user_id_and_name", unique: true
     t.index ["user_id"], name: "index_admin_api_keys_on_user_id"
+  end
+
+  create_table "ai_blocks", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.string "flags", default: [], null: false, array: true
+    t.jsonb "git"
+    t.boolean "measured", null: false
+    t.float "next_at", null: false
+    t.integer "next_words", null: false
+    t.string "project", null: false
+    t.string "reason", null: false
+    t.float "replied_at", null: false
+    t.integer "reply_words", null: false
+    t.string "repo_url"
+    t.boolean "scrolled", null: false
+    t.float "seconds", null: false
+    t.string "text_hash", null: false
+    t.float "tool_s", null: false
+    t.float "typing_s", null: false
+    t.string "uid", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.string "verdict", null: false
+    t.index ["user_id", "next_at"], name: "index_ai_blocks_on_user_id_and_next_at"
+    t.index ["user_id", "uid"], name: "index_ai_blocks_on_user_id_and_uid", unique: true
+  end
+
+  create_table "ai_fingerprints", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.string "digest", null: false
+    t.bigint "user_id", null: false
+    t.index ["user_id", "digest"], name: "index_ai_fingerprints_on_user_id_and_digest", unique: true
   end
 
   create_table "api_keys", force: :cascade do |t|
@@ -805,6 +837,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_000000) do
     t.index ["user_id"], name: "index_wakatime_mirrors_on_user_id"
   end
 
+  add_foreign_key "ai_blocks", "users"
+  add_foreign_key "ai_fingerprints", "users"
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "admin_api_keys", "users"

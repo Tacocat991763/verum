@@ -45,6 +45,8 @@ class AnonymizeUserService < ApplicationService
     user.heartbeat_import_runs.destroy_all
     user.project_repo_mappings.destroy_all
     user.goals.destroy_all
+    user.ai_blocks.delete_all
+    user.ai_fingerprints.delete_all
     Heartbeat.unscoped.where(user_id: user.id, deleted_at: nil).update_all(deleted_at: Time.current)
     user.access_grants.destroy_all
     user.access_tokens.destroy_all
