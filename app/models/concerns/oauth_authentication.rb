@@ -8,6 +8,9 @@ module OauthAuthentication
   # Slack sign-in matched no account. Accounts are only created through HCA.
   class SlackAccountNotFoundError < StandardError; end
 
+  # A new identity that is not on the invite list. The message is its HCA ID.
+  class NotInvitedError < StandardError; end
+
   # Attaches an HCA identity to this account. An identity that another account
   # holds moves here only when that account is unused, and the unused account
   # is then deleted. Raises HCAIdentityConflictError otherwise.
@@ -145,6 +148,8 @@ module OauthAuthentication
       if user
         user.link_hca_identity!(access_token, hca_data, ip_address:)
       else
+        raise NotInvitedError, hca_id unless invited?(hca_id)
+
         country_code = country_code_from_ip(ip_address)
         begin
           transaction do
@@ -162,6 +167,13 @@ module OauthAuthentication
         SlackProfileSyncJob.perform_later(user.id) if user.slack_uid.present?
       end
       user
+    end
+
+    # ALLOWED_IDS lists who may create an account. Production with no list
+    # admits nobody; elsewhere no list means anyone.
+    def invited?(hca_id)
+      allowed = ENV["ALLOWED_IDS"].to_s.split(",").map(&:strip).compact_blank
+      allowed.include?(hca_id) || (allowed.empty? && !Rails.env.production?)
     end
 
     def from_slack_token(code, redirect_uri, ip_address = nil)

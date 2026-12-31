@@ -260,6 +260,25 @@ class UserTest < ActiveSupport::TestCase
     assert_nil user.reload.slack_uid
   end
 
+  test "HCA authentication only creates accounts for invited identities" do
+    previous = ENV["ALLOWED_IDS"]
+    ENV["ALLOWED_IDS"] = "hca-someone, hca-invited"
+
+    stub_hca_identity(id: "hca-stranger", primary_email: "stranger@example.com")
+    assert_no_difference "User.count" do
+      assert_raises(OauthAuthentication::NotInvitedError) do
+        User.from_hca_token("code", "https://example.com/auth/hca/callback")
+      end
+    end
+
+    stub_hca_identity(id: "hca-invited", primary_email: "invited@example.com")
+    assert_difference "User.count", 1 do
+      User.from_hca_token("code", "https://example.com/auth/hca/callback")
+    end
+  ensure
+    ENV["ALLOWED_IDS"] = previous
+  end
+
   test "HCA authentication links an unlinked account by email regardless of case" do
     user = create(:user, :unlinked)
     create(:email_address, user: user, email: "mixed-case@example.com")

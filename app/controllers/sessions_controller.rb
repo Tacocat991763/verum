@@ -43,6 +43,8 @@ class SessionsController < ApplicationController
     else
       redirect_to root_path, alert: "Failed to authenticate with Hack Club Auth!"
     end
+  rescue OauthAuthentication::NotInvitedError => e
+    redirect_to root_path, alert: "Verum is invitation only for now. Your ID is #{e.message}."
   rescue OauthAuthentication::HCAIdentityConflictError => e
     report_error(e, message: "HCA sign-in refused: #{e.message}")
     redirect_to root_path, alert: "This Hack Club account's email or Slack is already on a Verum account that uses a different Hack Club account. Sign in with that one, or ask us for help."
