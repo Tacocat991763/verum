@@ -196,20 +196,31 @@ class App(Gtk.Window):
         server, current = tracker.config()["server"], editor.current_url()
         if self.adding_editor or not tracker.config()["token"]:
             return
+        plan = ("1. Your browser opens. Click Authorize to let this app fetch your editor key.\n"
+                "2. The key is saved in ~/.wakatime.cfg on this computer.\n"
+                "3. The WakaTime extension is installed in VS Code.")
         if current and current != editor.api_url(server):
-            ask = Gtk.MessageDialog(
-                transient_for=self, message_type=Gtk.MessageType.QUESTION, buttons=Gtk.ButtonsType.OK_CANCEL,
-                text="Send editor time to Verum instead?",
-                secondary_text=f"It goes to {current} now. A copy of your settings is kept in .wakatime.cfg.bak.")
-            answer = ask.run()
-            ask.destroy()
-            if answer != Gtk.ResponseType.OK:
-                return
+            plan += (f"\n\nEditor time goes to {current} now and will go to Verum instead. "
+                     "A copy of your settings is kept in ~/.wakatime.cfg.bak.")
+        ask = Gtk.MessageDialog(transient_for=self, message_type=Gtk.MessageType.QUESTION,
+                                buttons=Gtk.ButtonsType.OK_CANCEL, text="Set up editor tracking?",
+                                secondary_text=plan)
+        answer = ask.run()
+        ask.destroy()
+        if answer != Gtk.ResponseType.OK:
+            return
         self.adding_editor = True
         self.show_state()
+        self.message("Step 1 of 3: click Authorize on the page that opened in your browser.")
+
+        def say(text):
+            GLib.idle_add(self.message, text)
 
         def work():
-            editor.write_config(server, signin.editor_key(server))
+            key = signin.editor_key(server)
+            editor.write_config(server, key)
+            say("Step 2 of 3 done: your editor key is saved in ~/.wakatime.cfg.")
+            say("Step 3 of 3: installing the WakaTime extension in VS Code. This can take a minute.")
             editor.install()
 
         def done(_, error):
@@ -218,7 +229,8 @@ class App(Gtk.Window):
             if error:
                 self.message(f"Editor tracking is not set up. {error}", bad=True)
             else:
-                self.message("Editor tracking is set up. Restart VS Code, then edit a file.")
+                self.message("All done: the key is saved in ~/.wakatime.cfg and the WakaTime extension "
+                             "is in VS Code. Restart VS Code, then edit a file.")
 
         self.background(work, done)
 
