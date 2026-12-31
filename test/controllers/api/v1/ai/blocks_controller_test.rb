@@ -14,11 +14,12 @@ class Api::V1::Ai::BlocksControllerTest < ActionDispatch::IntegrationTest
     %w[VERUM_AI_URL VERUM_AI_MODEL].each { |k| ENV[k] = @ai_env[k] }
   end
 
-  test "counts a fingerprinted block once and stores no text" do
+  test "counts a fingerprinted block once, and keeps no text after rating" do
     model_says "engaged"
     fingerprint block
 
     2.times { submit block }
+    AiRatingJob.perform_now(@user.ai_blocks.sole.id)
 
     assert_response :success
     assert_equal 120, response.parsed_body["seconds"]
@@ -36,14 +37,13 @@ class Api::V1::Ai::BlocksControllerTest < ActionDispatch::IntegrationTest
     assert_includes response.parsed_body["flags"], "no matching fingerprint"
   end
 
-  test "saves nothing when the model is down, so it can be sent again" do
-    stub_request(:post, "http://model.test/v1/chat/completions").to_return(status: 500)
+  test "accepts uploads while the model is down" do
     fingerprint block
 
     submit block
 
-    assert_response :service_unavailable
-    assert_equal 0, @user.ai_blocks.count
+    assert_response :success
+    assert_equal "waiting", response.parsed_body["verdict"]
   end
 
   test "rejects malformed blocks and missing keys" do

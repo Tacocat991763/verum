@@ -6,6 +6,7 @@ class Admin::AiBlocksController < Admin::BaseController
     render inertia: "Admin/AiBlocks", props: {
       page_title: "AI Time Review",
       flagged_only: params[:flagged] == "true",
+      checks: checks,
       blocks: scope.limit(200).map do |b|
         {
           id: b.id, user: b.user.display_name, project: b.project, repo_url: b.repo_url,
@@ -14,5 +15,13 @@ class Admin::AiBlocksController < Admin::BaseController
         }
       end
     }
+  end
+
+  private
+
+  # How often the big model disagreed with a small "engaged" it was asked to check.
+  def checks
+    audited = AiBlock.where(small_verdict: "engaged").where.not(big_verdict: [ nil, "unrated" ])
+    { audited: audited.count, disagreed: audited.where.not(big_verdict: "engaged").count }
   end
 end

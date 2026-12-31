@@ -95,6 +95,11 @@ Rails.application.configure do
       class: "WeeklySummaryEmailJob",
       description: "Sends weekly coding summaries on Sundays at 18:30 GMT."
     },
+    ai_rating_sweep: {
+      cron: "*/5 * * * *",
+      class: "AiRatingSweepJob",
+      description: "Retries waiting AI ratings and deletes text older than 7 days"
+    },
     cleanup_successful_jobs: {
       cron: "0 0 * * *",
       class: "CleanupSuccessfulJobsJob"

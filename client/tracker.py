@@ -151,13 +151,13 @@ def submit(settings, args):
     preview.chmod(0o600)
     print(f"{len(blocks)} blocks. EVERYTHING that will be sent is in:\n  {preview}")
     print(f"Destination: {settings['server']}")
-    print("The server passes the text to an AI service for rating, then does not keep it.")
+    print("The server keeps the text, encrypted, until an AI service has rated it: 7 days at most.")
     print("The filter misses some things, such as names in ordinary sentences. Read the file.")
     print("To leave a block out, run again with --drop BLOCK_ID.")
     if input('Type "yes" to upload: ').strip() != "yes":
         sys.exit("Nothing was sent.")
     total, flagged = 0.0, 0
-    for number, block in enumerate(payload["blocks"], 1):  # one at a time, so the server keeps no text
+    for number, block in enumerate(payload["blocks"], 1):  # one at a time, to stay under the size limit
         try:
             result = post(settings, "/api/v1/ai/blocks",
                           {**{k: payload[k] for k in ("project", "repo", "git")}, "block": block})

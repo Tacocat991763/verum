@@ -24,6 +24,8 @@ The server reaches the model through a tunnel from your PC. Leave this running w
 ssh -N -R 127.0.0.1:11434:192.168.12.203:11434 screaminbanana@hackclub.app
 ```
 
+Uploads are accepted without the tunnel and wait to be rated; the text is kept encrypted for at most 7 days. To have a small model rate first, add `VERUM_AI_SMALL_MODEL` to `app.env` (`VERUM_AI_MODEL` stays the one that decides). No small model has been chosen or tested yet.
+
 ## Going back to the old site
 
 ```bash

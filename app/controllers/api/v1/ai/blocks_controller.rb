@@ -8,7 +8,5 @@ class Api::V1::Ai::BlocksController < Api::V1::Ai::BaseController
     render json: saved.slice(:seconds, :verdict, :reason, :flags)
   rescue AiBlockSubmission::Invalid => e
     render json: { error: e.message }, status: :unprocessable_entity
-  rescue AiRating::Unavailable => e
-    render json: { error: e.message }, status: :service_unavailable
   end
 end

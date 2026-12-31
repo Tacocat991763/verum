@@ -13,12 +13,18 @@ class AiBlock < ApplicationRecord
   METRICS = %w[id project replied_at next_at reply_words next_words
                measured tool_s typing_s scrolled text_hash].freeze
 
+  # A waiting block's text is deleted after this long, rated or not.
+  KEEP_TEXT_FOR = 7.days
+
   belongs_to :user
+
+  encrypts :pending_text
 
   validates :uid, presence: true, uniqueness: { scope: :user_id }
   validates :project, presence: true, length: { maximum: 100 }
 
   scope :recent_first, -> { order(next_at: :desc) }
+  scope :waiting, -> { where(verdict: "waiting") }
 
   def self.digest(parts) = Digest::SHA256.hexdigest(parts.join("\0"))
 
@@ -47,8 +53,21 @@ class AiBlock < ApplicationRecord
 
     why = evidence ? "Reading and replying." : "Long reply, no scrolling, so only replying counts."
     why += " Provisional." if verdict == "unrated"
+    why += " Waiting for rating." if verdict == "waiting"
     why += " AI was unsure." if verdict == "unsure"
     [ (read + respond).to_f, why ]
+  end
+
+  # Records the outcome and drops the text. The time is worked out again from
+  # what the recorder saw, so the verdict is the only thing a model decides.
+  def settle!(verdict, reason, **models)
+    seconds, explanation = self.class.count(attributes, verdict)
+    seconds = 0.0 if flags.include?("no matching fingerprint")
+
+    update!(
+      verdict: verdict, seconds: seconds, pending_text: nil,
+      reason: [ explanation, reason ].compact_blank.join(" ").first(500), **models
+    )
   end
 
   # When the counted time happened, ending at the next prompt.

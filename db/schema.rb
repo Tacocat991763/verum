@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_31_000002) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_31_000003) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -83,6 +83,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_000002) do
     t.datetime "updated_at", null: false
     t.bigint "user_id", null: false
     t.string "verdict", null: false
+    t.text "pending_text"
+    t.string "small_verdict"
+    t.string "big_verdict"
+    t.index ["created_at"], name: "index_ai_blocks_waiting", where: "((verdict)::text = 'waiting'::text)"
     t.index ["user_id", "next_at"], name: "index_ai_blocks_on_user_id_and_next_at"
     t.index ["user_id", "uid"], name: "index_ai_blocks_on_user_id_and_uid", unique: true
   end

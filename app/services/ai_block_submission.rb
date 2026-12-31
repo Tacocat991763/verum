@@ -1,5 +1,6 @@
-# Checks one uploaded block against its fingerprint, has it rated and stores the
-# result without the text. Sending the same block again returns the first result.
+# Checks one uploaded block against its fingerprint and stores it. A block that
+# needs rating keeps its text, encrypted, until AiRatingJob has judged it.
+# Sending the same block again returns the first result.
 class AiBlockSubmission < ApplicationService
   def self.call(...) = new(...).call
 
@@ -38,18 +39,21 @@ class AiBlockSubmission < ApplicationService
     end
     flags << "text changed after recording" if AiBlock.text_digest(block["text"]) != block["text_hash"]
 
-    # Rated before writing, so no transaction is held open during the model call.
-    verdict, reason = block["measured"] ? AiRating.call(metrics: block, text: block["text"]) : [ "unrated", "Not recorded." ]
+    # Nothing is kept for a block that no rating could change.
+    rate = block["measured"] && fingerprint.present? && AiRating.configured?
+    verdict = rate ? "waiting" : "unrated"
     seconds, explanation = AiBlock.count(block, verdict)
     seconds = 0.0 if fingerprint.nil?
 
-    user.ai_blocks.create!(
+    saved = user.ai_blocks.create!(
       block.slice(*AiBlock::METRICS - [ "id" ]).merge(
         uid: block["id"], project: project.first(100), repo_url: repo.to_s.first(300).presence,
-        git: git, seconds: seconds, verdict: verdict,
-        reason: [ explanation, reason ].compact_blank.join(" ").first(500), flags: flags
+        git: git, seconds: seconds, verdict: verdict, reason: explanation, flags: flags,
+        pending_text: (block["text"].to_json if rate)
       )
     )
+    AiRatingJob.perform_later(saved.id) if rate
+    saved
   end
 
   def validate!

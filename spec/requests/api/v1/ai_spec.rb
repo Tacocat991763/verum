@@ -30,7 +30,7 @@ RSpec.describe 'Api::V1::Ai', type: :request do
   path '/api/v1/ai/blocks' do
     post('Submit one AI block') do
       tags 'AI time'
-      description 'One reply and next prompt. The text is rated and then discarded. Sending a block again returns the first result.'
+      description 'One reply and next prompt. The verdict is "waiting" until a background job rates it; the text is kept encrypted until then, for at most 7 days. Sending a block again returns its current result.'
       security [ { Bearer: [] } ]
       consumes 'application/json'
       produces 'application/json'

@@ -1,5 +1,5 @@
 # Asks an open model whether a next prompt shows engagement. It returns a verdict,
-# never minutes, and nothing it is sent is stored.
+# never minutes.
 class AiRating < ApplicationService
   def self.call(...) = new(...).call
 
@@ -24,15 +24,26 @@ class AiRating < ApplicationService
     additionalProperties: false
   }.freeze
 
-  def initialize(metrics:, text:)
+  # VERUM_AI_MODEL is the model that decides. VERUM_AI_SMALL_MODEL, when set,
+  # rates everything first. VERUM_AI_SMALL_URL is only needed if it runs elsewhere.
+  def self.configured? = ENV["VERUM_AI_URL"].present? && ENV["VERUM_AI_MODEL"].present?
+
+  def self.small_model
+    model = ENV["VERUM_AI_SMALL_MODEL"].presence
+    { model: model, url: ENV["VERUM_AI_SMALL_URL"].presence || ENV["VERUM_AI_URL"] } if model
+  end
+
+  def self.big_model = { model: ENV["VERUM_AI_MODEL"], url: ENV["VERUM_AI_URL"] }
+
+  def initialize(metrics:, text:, model:, url:)
     @metrics = metrics
     @text = text
+    @model = model
+    @url = url
   end
 
   # Returns [verdict, reason].
   def call
-    return [ "unrated", "No AI is set up on this server." ] if url.blank? || model.blank?
-
     evidence = @text.merge(
       "seconds_in_tool" => @metrics["tool_s"], "seconds_typing" => @metrics["typing_s"],
       "scrolled" => @metrics["scrolled"], "reply_words" => @metrics["reply_words"]
@@ -44,8 +55,7 @@ class AiRating < ApplicationService
 
   private
 
-  def url = ENV["VERUM_AI_URL"]
-  def model = ENV["VERUM_AI_MODEL"]
+  attr_reader :url, :model
 
   def ask(evidence)
     response = HTTP.timeout(600).post("#{url.chomp("/")}/v1/chat/completions", json: {

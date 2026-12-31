@@ -18,8 +18,14 @@
   let {
     page_title,
     flagged_only,
+    checks,
     blocks,
-  }: { page_title: string; flagged_only: boolean; blocks: Block[] } = $props();
+  }: {
+    page_title: string;
+    flagged_only: boolean;
+    checks: { audited: number; disagreed: number };
+    blocks: Block[];
+  } = $props();
 </script>
 
 <svelte:head><title>{page_title}</title></svelte:head>
@@ -36,6 +42,11 @@
   >
     {flagged_only ? "Show all" : "Show flagged only"}
   </Link>
+</p>
+
+<p class="text-muted mb-4">
+  Spot checks of the small model: {checks.audited} done, {checks.disagreed} where
+  the big model disagreed.
 </p>
 
 <div class="overflow-x-auto">

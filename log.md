@@ -20,3 +20,9 @@ in Podman (see deploy/). Sign-up is invitation only. The old site is stopped but
 
 Next: check sign-in, make a new token, submit real work with the AI tunnel up. Then
 publish this code (the footer links to the old repository) and write a privacy notice.
+
+Ratings now run in the background: uploads wait, a job rates them (optional small model
+first, big one decides), and the text is encrypted and deleted after rating or 7 days.
+Also stopped upload text going into request logs. Not deployed yet.
+
+Next: deploy, then test small models on exchanges judged by hand.
