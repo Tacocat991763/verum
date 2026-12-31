@@ -32,23 +32,26 @@ class AiBlockSubmission < ApplicationService
   def create
     flags = []
     fingerprint = user.ai_fingerprints.find_by(digest: AiBlock.fingerprint(block))
-    if fingerprint.nil?
-      flags << "no matching fingerprint"
-    elsif fingerprint.created_at.to_f - block["next_at"] > LATE
+    # Refused rather than stored at zero, so it can be sent again once the fingerprint is here.
+    raise Invalid, "No fingerprint for this block yet. Submit it again." if fingerprint.nil?
+
+    if fingerprint.created_at.to_f - block["next_at"] > LATE
       flags << "fingerprint arrived late"
     end
-    flags << "text changed after recording" if AiBlock.text_digest(block["text"]) != block["text_hash"]
+    digests = [ AiBlock.text_digest(block["text"]), AiBlock.old_text_digest(block["text"]) ]
+    flags << "text changed after recording" unless digests.include?(block["text_hash"])
 
     # Nothing is kept for a block that no rating could change.
-    rate = block["measured"] && fingerprint.present? && AiRating.configured?
-    verdict = rate ? "waiting" : "unrated"
+    # With the reply to rate left out, there is nothing to show you engaged with it.
+    withheld = AiBlock.left_out?(block["text"]["next_prompt"])
+    rate = block["measured"] && !withheld && AiRating.configured?
+    verdict = if withheld then "not_engaged" else rate ? "waiting" : "unrated" end
     seconds, explanation = AiBlock.count(block, verdict)
-    seconds = 0.0 if fingerprint.nil?
 
     saved = user.ai_blocks.create!(
       block.slice(*AiBlock::METRICS - [ "id" ]).merge(
         uid: block["id"], project: project.first(100), repo_url: repo.to_s.first(300).presence,
-        git: git, seconds: seconds, verdict: verdict, reason: explanation, flags: flags,
+        git: git, attended: block["attended"], seconds: seconds, verdict: verdict, reason: explanation, flags: flags,
         pending_text: (block["text"].to_json if rate)
       )
     )
@@ -58,14 +61,25 @@ class AiBlockSubmission < ApplicationService
 
   def validate!
     valid = project.is_a?(String) && project.present? &&
-      block.is_a?(Hash) && block.keys.sort == (AiBlock::METRICS + [ "text" ]).sort &&
+      block.is_a?(Hash) && (block.keys - [ "attended" ]).sort == (AiBlock::METRICS + [ "text" ]).sort &&
       (AiBlock::FLOATS + AiBlock::INTEGERS).all? { |k| block[k].is_a?(Numeric) && block[k] >= 0 && block[k] < 1e11 } &&
       AiBlock::INTEGERS.all? { |k| block[k].is_a?(Integer) } &&
       AiBlock::BOOLEANS.all? { |k| block[k] == true || block[k] == false } &&
       %w[id project text_hash].all? { |k| block[k].is_a?(String) && block[k].present? } &&
       block["replied_at"] <= block["next_at"] && block["next_at"] <= Time.current.to_f + 60 &&
-      valid_text?(block["text"])
+      valid_attended?(block) && valid_text?(block["text"])
     raise Invalid, "Malformed block." unless valid
+  end
+
+  # Separate stretches inside the block, adding up to no more than tool_s.
+  def valid_attended?(block)
+    spans = block.fetch("attended", [])
+    return false unless spans.is_a?(Array) && spans.size <= 1000 &&
+      spans.all? { |s| s.is_a?(Array) && s.size == 2 && s.all?(Numeric) && s[0] < s[1] }
+
+    spans.sort.each_cons(2).all? { |a, b| a[1] <= b[0] + 0.1 } &&
+      spans.all? { |from, to| from >= block["replied_at"] - 0.1 && to <= block["next_at"] + 0.1 } &&
+      spans.sum { |from, to| to - from } <= block["tool_s"] + 1
   end
 
   def valid_text?(text)

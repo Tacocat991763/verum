@@ -121,7 +121,7 @@ def codex_turns(records):
             role = {"UserMessage": "user", "AgentMessage": "assistant"}.get(item.get("type"))
             text = joined(item.get("content"))
         if role:
-            turns.append((role, number, seconds(record["timestamp"]), text))
+            turns.append((role, number, seconds(record["timestamp"]), text, cwd))
     return cwd, turns
 
 
@@ -130,7 +130,7 @@ def codex(since, home=None):
     found = []
     for path in recent(root.glob("sessions/**/rollout-*.jsonl"), since):
         cwd, turns = codex_turns(lines(path))
-        found += pair([(role, f"codex:{path.stem}:{n}", at, text) for role, n, at, text in turns], cwd)
+        found += pair([(role, f"codex:{path.stem}:{n}", *rest) for role, n, *rest in turns], cwd)
     return found
 
 

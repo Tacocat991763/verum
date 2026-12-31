@@ -106,8 +106,8 @@ class SharedHashes(unittest.TestCase):
         block = {"id": "c", "project": "game", "replied_at": 1000.0, "next_at": 1900.5,
                  "reply_words": 600, "next_words": 1, "measured": True, "tool_s": 360.0,
                  "typing_s": 0.0, "scrolled": False, "text_hash": core.text_digest(text)}
-        self.assertEqual(core.text_digest(text), "07bc3d6e3a2aef5bb1fe0d9da5c1dcdec8ef116143b2e61a2f79775795df27ea")
-        self.assertEqual(core.fingerprint(block), "0cbbe8ecd280f319a153b7aef5580a7ea72fe8d539f5ca189c86c247046c8abe")
+        self.assertEqual(core.text_digest(text), "53d589457972b251bf771a117260af55c07fa11df578e9e6a528d71b000ba974")
+        self.assertEqual(core.fingerprint(block), "faab7e78ae199235c783ec735a55a9d2a8d43d84d5b0efb62226ef2b8aec375c")
 
 
 class PostTest(unittest.TestCase):

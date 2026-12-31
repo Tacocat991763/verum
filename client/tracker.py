@@ -54,14 +54,50 @@ def post(settings, route, payload):
     return json.loads(body) if body else {}  # "204 No Content" has no body
 
 
-def save_new_blocks(settings, since):
-    """Freeze blocks for exchanges recorded since `since`, then send their fingerprints."""
+def project_label(cwd):
+    """The folder's name, told apart from another folder that has the same one."""
+    path = DATA / "projects.json"
+    names = json.loads(path.read_text()) if path.exists() else {}
+    root = core.project_root(cwd)
+    if str(root) not in names:
+        label, number = root.name, 2
+        if label in names.values():
+            label = f"{root.name} ({root.parent.name})"
+        while label in names.values():
+            label, number = f"{root.name} ({root.parent.name} {number})", number + 1
+        names[str(root)] = label
+        DATA.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(names, indent=2))
+    return names[str(root)]
+
+
+def credited(blocks):
+    """Time already given to a block."""
+    return [tuple(span) for b in blocks for span in b.get("attended", ())]
+
+
+def new_block(exchange, segments, settings, taken):
+    block = core.make_block(exchange, segments, settings["redact_words"], taken, project_label(exchange.cwd))
+    taken.extend(credited([block]))
+    return block
+
+
+def save_new_blocks(settings, since, settle=10, measured_before=0.0):
+    """Freeze blocks for exchanges recorded since `since`, then send their fingerprints.
+
+    `settle` leaves time for the activity file to catch up. Exchanges that began
+    before `measured_before` are only taken if the recorder saw them.
+    """
     segments = lines(ACTIVITY)
-    known = {b["id"] for b in lines(BLOCKS)}
+    frozen = lines(BLOCKS)
+    known, taken = {b["id"] for b in frozen}, credited(frozen)
     with open(BLOCKS, "a") as f:
         for e in logs.every_tool(since):
-            if e.id not in known and e.replied_at >= since and e.next_at < time.time() - 10:
-                f.write(json.dumps(core.make_block(e, segments, settings["redact_words"])) + "\n")
+            if e.id not in known and e.replied_at >= since and e.next_at <= time.time() - settle:
+                block = new_block(e, segments, settings, list(taken))
+                if block["measured"] or e.replied_at >= measured_before:
+                    taken.extend(credited([block]))
+                    f.write(json.dumps(block) + "\n")
     if not settings["token"]:
         return
     sent = set(SENT.read_text().split()) if SENT.exists() else set()
@@ -82,9 +118,10 @@ def all_blocks(settings, days):
     since = time.time() - days * 86400
     blocks = {b["id"]: b for b in lines(BLOCKS) if b["next_at"] >= since}
     segments = lines(ACTIVITY)
+    taken = credited(lines(BLOCKS))
     for e in logs.every_tool(since):
         if e.id not in blocks:
-            blocks[e.id] = core.make_block(e, segments, settings["redact_words"])
+            blocks[e.id] = new_block(e, segments, settings, taken)
     return sorted(blocks.values(), key=lambda b: b["next_at"])
 
 
@@ -205,24 +242,52 @@ def unsent_projects(settings):
     return sorted({b["project"] for b in unsent()} | {project for _, _, project in unsent_hands(settings)})
 
 
+def leave_out(payload, drop):
+    """The payload without the dropped blocks, and without their messages anywhere else."""
+    drop = set(drop)
+    gone = {m[:2000] for b in payload["blocks"] if b["id"] in drop
+            for m in (b["text"]["prompt"], b["text"]["reply"], b["text"]["next_prompt"]) if m}
+
+    def scrub(message):
+        return core.left_out(message) if message[:2000] in gone else message
+
+    blocks = []
+    for b in payload["blocks"]:
+        if b["id"] in drop:
+            continue
+        text = {k: scrub(b["text"][k]) for k in ("prompt", "reply", "next_prompt")}
+        # A history entry is cut to 2000 characters, so it is compared that way.
+        text["history"] = [[scrub(p), scrub(r)] for p, r in b["text"]["history"]]
+        blocks.append({**b, "text": text})
+    return {**payload, "blocks": blocks}
+
+
 def prepare(project, repo="", drop=(), settings=None):
     """Everything an upload of `project` would send, or None when there is nothing new."""
-    blocks = [b for b in unsent() if b["project"] == project and b["id"] not in set(drop)]
+    blocks = [b for b in unsent() if b["project"] == project]
     spans = [[round(a, 1), round(b, 1)] for a, b, name in unsent_hands(settings or config()) if name == project]
     if not blocks and not spans:
         return None
-    return {
+    payload = {
         "project": project,
         "repo": repo,
         "git": git_summary(blocks[0]["cwd"], blocks[0]["replied_at"], blocks[-1]["next_at"]) if blocks else None,
-        "blocks": [{k: b[k] for k in (*core.METRICS, "text")} for b in blocks],
+        "blocks": [{k: b[k] for k in (*core.METRICS, "text", "attended") if k in b} for b in blocks],
         "hands_on": spans,  # times only, no text
     }
+    return leave_out(payload, drop)
 
 
 def upload(settings, payload, on_block=lambda number, result: None):
     """Send one block at a time, to stay under the size limit. Returns (seconds, flagged)."""
     total, flagged = 0.0, 0
+    # The server refuses a block it has no fingerprint for, so send them first.
+    prints = [core.fingerprint(b) for b in payload["blocks"]]
+    try:
+        for start in range(0, len(prints), 500):
+            post(settings, "/api/v1/ai/fingerprints", {"fingerprints": prints[start:start + 500]})
+    except (urllib.error.URLError, OSError) as error:
+        raise Refused(f"Could not reach the server, so nothing was uploaded: {error}") from error
     for number, block in enumerate(payload["blocks"], 1):
         try:
             result = post(settings, "/api/v1/ai/blocks",
@@ -321,15 +386,17 @@ def main():
             sys.exit("Verum is already recording. Stop the other recorder first.")
         started = time.time()
 
-        def tick():
-            save_new_blocks(settings, started)
+        def tick(settle=10):
+            save_new_blocks(settings, started, settle)
             write_timeline(settings, 7)
+
+        # Pick up what an earlier run saw but did not save before it stopped.
+        save_new_blocks(settings, started - 86400, measured_before=started)
 
         try:
             capture.record(ACTIVITY, settings["tool_apps"], tick)
         finally:
-            time.sleep(1)
-            tick()
+            tick(settle=0)
 
 
 if __name__ == "__main__":

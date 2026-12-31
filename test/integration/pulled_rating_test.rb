@@ -28,6 +28,21 @@ class PulledRatingTest < ActionDispatch::IntegrationTest
     assert_response :unauthorized
   end
 
+  test "a block that keeps failing goes to the back of the queue" do
+    second = @block.user.ai_blocks.create!(@block.attributes.except("id", "uid", "pending_text", "created_at", "updated_at")
+      .merge(uid: "b", pending_text: @block.pending_text))
+
+    order = 2.times.map do
+      travel 1.minute
+      fetch.map { |item| item["block_id"] }
+    end
+
+    assert_equal [ [ @block.id, second.id ], [ @block.id, second.id ] ], order
+    travel 1.minute
+    second.update_column(:updated_at, 1.hour.ago)
+    assert_equal second.id, fetch.first["block_id"]
+  end
+
   test "the big model alone decides when there is no small one" do
     item = fetch.sole
     assert_equal [ "big", "big" ], [ item["tier"], item.dig("request", "model") ]

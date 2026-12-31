@@ -31,12 +31,18 @@ def send(url, payload=None, token=None, timeout=60):
 def run_once(server, token, model_url):
     """Rates one batch. Returns how many answers were sent."""
     work = json.loads(send(f"{server}/api/internal/ratings", token=token))["work"]
+    done = 0
     for item in work:
-        answer = send(f"{model_url}/v1/chat/completions", item["request"], timeout=600)
-        send(f"{server}/api/internal/ratings",
-             {"block_id": item["block_id"], "tier": item["tier"], "answer": answer}, token)
+        try:
+            answer = send(f"{model_url}/v1/chat/completions", item["request"], timeout=600)
+            send(f"{server}/api/internal/ratings",
+                 {"block_id": item["block_id"], "tier": item["tier"], "answer": answer}, token)
+        except (urllib.error.URLError, OSError, ValueError, KeyError) as error:
+            print(f"block {item['block_id']} failed, moving on: {error}", file=sys.stderr, flush=True)
+            continue
+        done += 1
         print(f"block {item['block_id']}: {item['tier']} model answered", flush=True)
-    return len(work)
+    return done
 
 
 def main():

@@ -110,7 +110,7 @@
   <section id="submit" hidden>
     <p><button class="quiet" id="back">← Back</button></p>
     <h1>Submit time</h1>
-    <p class="sub">Open any block to read all of it. The filter misses some things, such as names in ordinary sentences.</p>
+    <p class="sub">Open any block to read all of it. Unticking a block also removes its messages from the others. The filter misses some things, such as names in ordinary sentences.</p>
     <label for="project">Project</label>
     <select id="project"></select>
     <label for="repo">Repository link (optional)</label>
@@ -240,7 +240,7 @@
     send("upload", { project: payload.project, repo: $("repo").value.trim(), drop: [...leftOut] });
     footer(false);
   });
-  $("project").onchange = () => { leftOut = new Set(); send("submit", { project: $("project").value }); };
+  $("project").onchange = () => { leftOut = new Set(); $("repo").value = ""; send("submit", { project: $("project").value }); };
   if (gtk || window.pywebview?.api) send("ready");
   else window.addEventListener("pywebviewready", () => send("ready"));
 </script>

@@ -27,7 +27,18 @@ class AiBlock < ApplicationRecord
 
   def self.digest(parts) = Digest::SHA256.hexdigest(parts.join("\0"))
 
+  # The recorder sends a message the person left out as its hash. Keep in step with client/core.py.
+  LEFT_OUT = /\A\[left out:(\h{64})\]\z/
+
+  def self.left_out?(message) = LEFT_OUT.match?(message)
+
   def self.text_digest(text)
+    messages = text["history"].flatten + text.values_at("prompt", "reply", "next_prompt")
+    digest(messages.map { |m| m[LEFT_OUT, 1] || digest([ m ]) })
+  end
+
+  # What recorders from before left-out messages computed.
+  def self.old_text_digest(text)
     digest(text["history"].flatten + text.values_at("prompt", "reply", "next_prompt"))
   end
 
@@ -69,6 +80,18 @@ class AiBlock < ApplicationRecord
     )
   end
 
-  # When the counted time happened, ending at the next prompt.
-  def span = [ next_at - seconds, next_at ]
+  # When the counted time happened: the latest moments the person was there.
+  # Blocks from older recorders only say how long, so that ends at the next prompt.
+  def spans
+    return [ [ next_at - seconds, next_at ] ] if attended.blank?
+
+    left = seconds
+    attended.sort.reverse.filter_map do |from, to|
+      next if left <= 0
+
+      from = [ from, to - left ].max
+      left -= to - from
+      [ from, to ]
+    end
+  end
 end

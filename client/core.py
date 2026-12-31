@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Turn exchanges and activity into blocks, count them and fingerprint them."""
 import hashlib
+import re
 import subprocess
 from functools import lru_cache
 from pathlib import Path
@@ -20,43 +21,68 @@ def digest(parts):
     return hashlib.sha256("\0".join(parts).encode()).hexdigest()
 
 
+LEFT_OUT = re.compile(r"\[left out:([0-9a-f]{64})\]")
+
+
+def message_digest(message):
+    """A left-out message carries the hash of what it replaced, so the block still verifies."""
+    marker = LEFT_OUT.fullmatch(message)
+    return marker[1] if marker else digest([message])
+
+
+def left_out(message):
+    return f"[left out:{message_digest(message)}]"
+
+
 def text_digest(text):
     history = [part for pair in text["history"] for part in pair]
-    return digest([*history, text["prompt"], text["reply"], text["next_prompt"]])
+    return digest([message_digest(m) for m in (*history, text["prompt"], text["reply"], text["next_prompt"])])
+
+
+def project_name(cwd):
+    return project_root(cwd).name
 
 
 @lru_cache(maxsize=256)
-def project_name(cwd):
-    """The repository's name, so its sub-folders and worktrees are one project."""
+def project_root(cwd):
+    """The repository's folder, so its sub-folders and worktrees are one project."""
     try:
         common = Path(subprocess.run(
             ["git", "-C", cwd, "rev-parse", "--path-format=absolute", "--git-common-dir"],
             capture_output=True, text=True, check=True).stdout.strip())
     except (subprocess.CalledProcessError, OSError):
-        return Path(cwd).name
-    return common.parent.name if common.name == ".git" else Path(cwd).name
+        return Path(cwd)
+    return common.parent if common.name == ".git" else Path(cwd)
 
 
-def measure(segments, start, end):
-    """Summarise recorded activity between two times."""
-    covered = typing = 0.0
-    scrolled = False
+def measure(segments, start, end, taken=()):
+    """Summarise recorded activity between two times.
+
+    `taken` is time already credited to another exchange. With several AI chats
+    open, each moment goes to the one you answered first, and only once.
+    """
+    covered = sum(max(0.0, min(end, s["end"]) - max(start, s["start"])) for s in segments)
+    typing, scrolled = 0.0, False
+    free = list(subtract((start, end), taken)) if end > start else []
     for s in segments:
-        overlap = min(end, s["end"]) - max(start, s["start"])
-        if overlap <= 0:
+        if s["front"] != "tool":
             continue
-        covered += overlap
-        if s["front"] == "tool":
-            typing += overlap if s["typing"] else 0
-            scrolled = scrolled or s["scroll"]
+        for a, b in free:
+            overlap = min(b, s["end"]) - max(a, s["start"])
+            if overlap > 0:
+                typing += overlap if s["typing"] else 0
+                scrolled = scrolled or s["scroll"]
     # A tool in front is not enough: there must be signs of you, or AFK time counts.
-    tool = sum(b - a for a, b in attended(segments, start, end))
+    spans = [[round(float(a), 1), round(float(b), 1)]
+             for attended_from, attended_to in attended(segments, start, end)
+             for a, b in subtract((attended_from, attended_to), taken)]
+    spans = [s for s in spans if s[1] > s[0]]
     measured = end > start and covered >= 0.8 * (end - start)
-    return {"measured": measured, "tool_s": round(float(tool), 1),
-            "typing_s": round(float(typing), 1), "scrolled": scrolled}
+    return {"measured": measured, "tool_s": round(float(sum(b - a for a, b in spans)), 1),
+            "typing_s": round(float(typing), 1), "scrolled": scrolled, "attended": spans}
 
 
-def make_block(exchange, segments, extra_words=()):
+def make_block(exchange, segments, extra_words=(), taken=(), project=None):
     def clean(text):
         return redact(text, extra_words)[0]
 
@@ -68,13 +94,13 @@ def make_block(exchange, segments, extra_words=()):
     }
     return {
         "id": exchange.id,
-        "project": clean(project_name(exchange.cwd)),
+        "project": clean(project or project_name(exchange.cwd)),
         "cwd": exchange.cwd,  # stays on this computer
         "replied_at": round(float(exchange.replied_at), 1),
         "next_at": round(float(exchange.next_at), 1),
         "reply_words": len(exchange.reply.split()),
         "next_words": len(exchange.next_prompt.split()),
-        **measure(segments, exchange.replied_at, exchange.next_at),
+        **measure(segments, exchange.replied_at, exchange.next_at, taken),
         "text": text,
         "text_hash": text_digest(text),
     }

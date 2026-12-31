@@ -57,7 +57,9 @@ class RecorderTime
         blocks = blocks.where(next_at: @range)
         hands = hands.where(ended_at: @range)
       end
-      rows = blocks.pluck(:project, :next_at, :seconds).map { |project, at, seconds| [ project, [ at - seconds, at ] ] } +
+      block_rows = blocks.select(:id, :project, :next_at, :seconds, :attended)
+        .flat_map { |block| block.spans.map { |span| [ block.project, span ] } }
+      rows = block_rows +
         hands.pluck(:project, :started_at, :ended_at).map { |project, start, finish| [ project, [ start, finish ] ] }
       rows.group_by(&:first).transform_values { |list| list.map(&:last) }
     end

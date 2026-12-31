@@ -44,6 +44,8 @@ class AiRating < ApplicationService
 
   # The chat request to put to a model, or nil when the evidence is too long for it.
   def self.chat_request(metrics:, text:, model:)
+    # The hash standing in for a left-out message means nothing to the model.
+    text = JSON.parse(text.to_json.gsub(/\[left out:\h{64}\]/, "[left out]"))
     evidence = text.merge(
       "seconds_in_tool" => metrics["tool_s"], "seconds_typing" => metrics["typing_s"],
       "scrolled" => metrics["scrolled"], "reply_words" => metrics["reply_words"]

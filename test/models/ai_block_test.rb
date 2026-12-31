@@ -10,8 +10,8 @@ class AiBlockTest < ActiveSupport::TestCase
       "typing_s" => 0.0, "scrolled" => false, "text_hash" => AiBlock.text_digest(text)
     }
 
-    assert_equal "07bc3d6e3a2aef5bb1fe0d9da5c1dcdec8ef116143b2e61a2f79775795df27ea", AiBlock.text_digest(text)
-    assert_equal "0cbbe8ecd280f319a153b7aef5580a7ea72fe8d539f5ca189c86c247046c8abe", AiBlock.fingerprint(metrics)
+    assert_equal "53d589457972b251bf771a117260af55c07fa11df578e9e6a528d71b000ba974", AiBlock.text_digest(text)
+    assert_equal "faab7e78ae199235c783ec735a55a9d2a8d43d84d5b0efb62226ef2b8aec375c", AiBlock.fingerprint(metrics)
   end
 
   test "reading counts while attended, capped by reply length" do

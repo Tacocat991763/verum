@@ -27,14 +27,46 @@ class Api::V1::Ai::BlocksControllerTest < ActionDispatch::IntegrationTest
     assert_not_includes @user.ai_blocks.sole.attributes.to_json, "floaty"
   end
 
-  test "edited numbers count nothing" do
+  test "edited numbers are refused" do
     model_says "engaged"
     fingerprint block
 
     submit block.merge("tool_s" => 899.0)
 
-    assert_equal 0, response.parsed_body["seconds"]
-    assert_includes response.parsed_body["flags"], "no matching fingerprint"
+    assert_response :unprocessable_entity
+    assert_empty @user.ai_blocks
+  end
+
+  test "a block can be sent again once its fingerprint arrives" do
+    model_says "engaged"
+    submit block
+    assert_response :unprocessable_entity
+
+    fingerprint block
+    submit block
+
+    assert_response :success
+    assert_equal 1, @user.ai_blocks.count
+  end
+
+  test "keeps only the moments the person was there" do
+    stretches = [ [ block["replied_at"], block["replied_at"] + 60 ], [ block["next_at"] - 60, block["next_at"] ] ]
+    there = block.merge("tool_s" => 120.0, "attended" => stretches)
+    fingerprint there
+
+    submit there
+
+    assert_response :success
+    assert_equal stretches, @user.ai_blocks.sole.spans.sort
+  end
+
+  test "rejects stretches longer than the measured time" do
+    there = block.merge("attended" => [ [ block["replied_at"], block["next_at"] + 500 ] ])
+    fingerprint there
+
+    submit there
+
+    assert_response :unprocessable_entity
   end
 
   test "accepts uploads while the model is down" do

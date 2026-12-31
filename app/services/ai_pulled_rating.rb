@@ -5,6 +5,8 @@ class AiPulledRating
   def self.next_request(block)
     return unless block.verdict == "waiting" && block.pending_text.present?
 
+    block.touch # to the back of the queue, so one that keeps failing cannot hold up the rest
+
     tier = tier_for(block)
     model = tier == "small" ? AiRating.small_model : AiRating.big_model
     request = AiRating.chat_request(metrics: block.attributes, text: JSON.parse(block.pending_text), model: model[:model])

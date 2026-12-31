@@ -79,3 +79,10 @@ Mac are untested. Next: build and test there, then change the setup page.
 Project totals are now human plus AI time: the recorder uploads hands-on stretches, and
 the projects list, project pages and dashboard add them to editor and AI time. The AI
 time tab is unchanged. Not yet in: leaderboards, activity graphs, profiles, public APIs.
+
+Fixed the confirmed problems from Codex's review: left-out blocks' words are removed from
+other blocks, upload sends what was previewed, the server keeps only attended moments,
+overlapping chats share minutes once, stopping no longer loses exchanges, blocks without a
+fingerprint can be resent, same-named folders stay apart, a failing block no longer stalls
+rating, Codex folders are per turn. Not deployed, and the rating machine needs the new
+rater.py. Deploy before the next upload: the live server rejects the new block format.

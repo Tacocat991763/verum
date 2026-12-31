@@ -49,17 +49,18 @@ def pair(turns, cwd):
 
     An exchange ends at the person's next message, so its id is that message's.
     """
-    prompt, reply, replied_at, history = "", [], None, []
-    for role, key, at, text in turns:
+    prompt, reply, replied_at, history, asked_in = "", [], None, [], cwd
+    for role, key, at, text, *where in turns:
         if role == "assistant":
             reply.append(text)
             replied_at = at
         elif role == "user":
             said = "\n".join(t for t in reply if t)
             if replied_at is not None:
-                yield Exchange(key, cwd, replied_at, at, prompt, said, text, history[-3:])
+                yield Exchange(key, asked_in, replied_at, at, prompt, said, text, history[-3:])
                 history.append((prompt, said))
             prompt, reply, replied_at = text, [], None
+            asked_in = where[0] if where else cwd  # a chat can change folders
 
 
 def exchanges(records, seen):

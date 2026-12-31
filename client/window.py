@@ -54,6 +54,7 @@ class App:
         self.recorder, self.started, self.total = None, 0.0, "–"
         self.connecting = self.uploading = self.adding_editor = False
         self.lock = threading.RLock()
+        self.preview = None  # exactly what the submit screen shows
 
     def show_page(self, view, data):
         self.window.run_js(f"views.{view}({json.dumps(data)})")
@@ -192,14 +193,14 @@ class App:
         if not projects:
             return self.message("Nothing to submit yet. Record some work first.")
         payload = tracker.prepare(project if project in projects else projects[0])
-        for block in payload["blocks"]:
-            block["when"] = datetime.fromtimestamp(block["next_at"]).strftime("%A %H:%M")
-        self.show_page("submit", {"projects": projects, "payload": payload})
+        self.preview = payload  # uploaded as it is, whatever gets recorded meanwhile
+        shown = [{**b, "when": datetime.fromtimestamp(b["next_at"]).strftime("%A %H:%M")} for b in payload["blocks"]]
+        self.show_page("submit", {"projects": projects, "payload": {**payload, "blocks": shown}})
 
     def upload(self, project, repo, drop):
-        payload = tracker.prepare(project, repo, drop)
-        if self.uploading or not payload:
+        if self.uploading or not self.preview or self.preview["project"] != project:
             return
+        payload = {**tracker.leave_out(self.preview, drop), "repo": repo}
         self.uploading = True
         self.show_state()
         try:
@@ -207,7 +208,7 @@ class App:
         finally:
             self.uploading = False
             self.show_state()
-            self.show_page("home", None)
+        self.show_page("home", None)  # only on success, so a failure keeps your choices
         self.message(f"Uploaded {seconds / 60:.1f} minutes. {flagged} blocks flagged.")
 
 

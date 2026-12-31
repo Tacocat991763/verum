@@ -6,7 +6,7 @@ module Api
       BATCH = 5
 
       def index
-        work = AiBlock.waiting.order(:created_at).limit(BATCH).filter_map { |block| AiPulledRating.next_request(block) }
+        work = AiBlock.waiting.order(:updated_at, :id).limit(BATCH).filter_map { |block| AiPulledRating.next_request(block) }
         render json: { work: }
       end
 

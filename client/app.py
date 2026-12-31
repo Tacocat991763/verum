@@ -53,6 +53,7 @@ class App(Gtk.Window):
         self.set_default_size(1100, 820)
         self.recorder, self.started, self.total = None, 0.0, "–"
         self.connecting = self.uploading = self.adding_editor = False
+        self.preview = None
 
         content = WebKit2.UserContentManager()
         content.register_script_message_handler("verum")
@@ -295,24 +296,24 @@ class App(Gtk.Window):
         if not projects:
             return self.message("Nothing to submit yet. Record some work first.")
         payload = tracker.prepare(project if project in projects else projects[0])
-        for block in payload["blocks"]:
-            block["when"] = datetime.fromtimestamp(block["next_at"]).strftime("%A %H:%M")
-        self.show_page("submit", {"projects": projects, "payload": payload})
+        self.preview = payload  # uploaded as it is, whatever gets recorded meanwhile
+        shown = [{**b, "when": datetime.fromtimestamp(b["next_at"]).strftime("%A %H:%M")} for b in payload["blocks"]]
+        self.show_page("submit", {"projects": projects, "payload": {**payload, "blocks": shown}})
 
     def upload(self, project, repo, drop):
-        payload = tracker.prepare(project, repo, drop)
-        if self.uploading or not payload:
+        if self.uploading or not self.preview or self.preview["project"] != project:
             return
+        payload = {**tracker.leave_out(self.preview, drop), "repo": repo}
         self.uploading = True
         self.show_state()
 
         def done(result, error):
             self.uploading = False
             self.show_state()
-            self.show_page("home", None)
             if error:
                 self.message(error, bad=True)
             else:
+                self.show_page("home", None)
                 seconds, flagged = result
                 self.message(f"Uploaded {seconds / 60:.1f} minutes. {flagged} blocks flagged.")
 

@@ -10,7 +10,7 @@ class AiTimeSummary
   end
 
   def call
-    ai = @user.ai_blocks.where(next_at: @from..@to).map(&:span)
+    ai = @user.ai_blocks.where(next_at: @from..@to).flat_map(&:spans)
     hand = @user.heartbeats
       .where(time: @from..@to)
       .where("category IS NULL OR category NOT IN (?)", NOT_HAND_WRITTEN)
