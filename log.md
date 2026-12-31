@@ -36,3 +36,9 @@ Added a window for the recorder: python3 client/app.py (Tkinter, nothing to down
 Sign in, start/stop, submit with a preview. Only one recorder can run at a time.
 
 Next: try it on real work, then package it as one file for people without Python.
+
+Rebuilt the window as web pages in WebKit, styled like the site: sign-in first, then a
+Recorder tab and a Dashboard tab (the website, which cannot call the recorder). NVIDIA
+needs WebKit's DMA-BUF renderer off. Tried with made-up data, not with a real sign-in.
+
+Next: sign in and submit real work from the app, then package it as one file.

@@ -1,0 +1,224 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<html lang="en">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Verum</title>
+<style>
+  /* The website's "verum" theme. */
+  :root { --navy: #10213f; --muted: #4d5f7f; --blue: #3d6bff; --teal: #007c7c; --line: #dbe6f5; --red: #c0392b; }
+  * { box-sizing: border-box; margin: 0; }
+  [hidden] { display: none !important; }
+  body { font: 15px/1.5 system-ui, sans-serif; color: var(--navy); min-height: 100vh; user-select: none;
+         background: linear-gradient(180deg, #dcefff, #eef7ff 30rem, #fff8ee) fixed; }
+  main { max-width: 560px; margin: 0 auto; padding: 20px 22px 26px; }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .brand { font-weight: 800; letter-spacing: .28em; font-size: 13px; }
+  .chip { border: 1px solid #fff; background: #ffffff99; border-radius: 99px; padding: 4px 14px; font-size: 13px; color: var(--muted); }
+  .card { background: #ffffffbf; border: 1px solid #fff; border-radius: 24px; padding: 20px; box-shadow: 0 16px 34px -16px #3d6bff33; }
+  button { font: inherit; font-weight: 600; border: 0; border-radius: 99px; padding: 12px 22px; cursor: pointer; color: var(--navy); background: #fff; box-shadow: 0 6px 16px -10px #10213f66; transition: transform .1s, opacity .15s; }
+  button:hover { transform: translateY(-1px); }
+  button:active { transform: none; }
+  button:disabled { opacity: .5; cursor: default; transform: none; }
+  button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 3px solid #3d6bff77; outline-offset: 2px; }
+  .primary { background: var(--navy); color: #fff; }
+  .quiet { background: transparent; box-shadow: none; color: var(--muted); padding: 6px 10px; }
+  .wide { width: 100%; }
+  .row { display: flex; gap: 10px; }
+  .row > * { flex: 1; }
+  .hero { text-align: center; padding-top: 34px; }
+  .total { font-size: 72px; font-weight: 800; letter-spacing: -.03em; line-height: 1.1;
+           background: linear-gradient(90deg, var(--blue), var(--teal)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .sub { color: var(--muted); }
+  .horizon { position: relative; height: 130px; margin-top: 12px; overflow: hidden; }
+  .horizon div { position: absolute; left: 50%; transform: translateX(-50%); border-radius: 50%; }
+  .sun { top: 22px; width: 210px; height: 210px; background: linear-gradient(180deg, #ffb454, #ffe3b8 50%, transparent 70%); }
+  .ring { height: 120px; border: 2px solid; }
+  .outer { top: 62px; width: 500px; border-color: #3d6bff55; }
+  .inner { top: 82px; width: 380px; border-color: #00a6a666; }
+  .status { display: flex; justify-content: center; align-items: center; gap: 8px; color: var(--muted); margin: 12px 0 0; min-height: 22px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--line); }
+  .live .dot { background: var(--teal); animation: pulse 1.6s infinite; }
+  .live { color: var(--teal); font-weight: 600; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 #007c7c66; } 100% { box-shadow: 0 0 0 9px #007c7c00; } }
+  @media (prefers-reduced-motion: reduce) { .live .dot { animation: none; } button { transition: none; } }
+  .big { font-size: 17px; padding: 16px; margin-top: 18px; }
+  .banner { margin-top: 14px; border-radius: 16px; padding: 11px 16px; background: #fff; border: 1px solid var(--line); white-space: pre-wrap; user-select: text; }
+  .banner.bad { border-color: #c0392b55; color: var(--red); }
+  .headline { font-size: 40px; line-height: 1.1; margin: 0 0 12px; }
+  .headline span { background: linear-gradient(90deg, var(--blue), var(--teal)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .big.first { margin-top: 0; }
+  .note.center { text-align: center; margin: 12px 0 0; }
+  h1 { font-size: 26px; font-weight: 800; letter-spacing: -.02em; margin: 14px 0 4px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 12px 0 4px; }
+  input, select { font: inherit; width: 100%; color: var(--navy); background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; }
+  .block { margin-top: 12px; padding: 14px 18px; }
+  .block.off { opacity: .55; }
+  .block-head { display: flex; align-items: center; gap: 12px; }
+  .block-head div { flex: 1; min-width: 0; }
+  .when { font-size: 13px; color: var(--muted); }
+  .said { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--navy); flex: none; }
+  summary { cursor: pointer; font-size: 13px; color: var(--blue); margin-top: 6px; }
+  h3 { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 12px 0 2px; }
+  pre { font: inherit; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; max-height: 260px; overflow: auto; }
+  .foot { margin-top: 16px; padding: 16px 18px; background: #fffffff2; border: 1px solid var(--line); border-radius: 24px; box-shadow: 0 -8px 30px -18px #10213f66; }
+  .note { font-size: 12.5px; color: var(--muted); margin-bottom: 10px; }
+</style>
+
+<main>
+  <header>
+    <span class="brand">VERUM</span>
+    <span class="chip" id="account"></span>
+  </header>
+  <div class="banner" id="banner" role="status" hidden></div>
+
+  <section id="welcome" hidden>
+    <div class="hero">
+      <h1 class="headline">Build with AI.<br><span>Keep your hours true.</span></h1>
+      <p class="sub">Verum counts the work you actually did, and shows you why.</p>
+      <div class="horizon" aria-hidden="true"><div class="sun"></div><div class="ring outer"></div><div class="ring inner"></div></div>
+    </div>
+    <div class="card">
+      <button class="primary wide big first" id="connect">Sign in with Hack Club</button>
+      <p class="note center">Your browser opens to sign you in, then you come back here. Sign-up is invitation only for now.</p>
+    </div>
+  </section>
+
+  <section id="home" hidden>
+    <div class="hero">
+      <div class="total" id="total">–</div>
+      <p class="sub">counted in the last 24 hours · provisional</p>
+      <div class="horizon" aria-hidden="true"><div class="sun"></div><div class="ring outer"></div><div class="ring inner"></div></div>
+    </div>
+    <div class="card">
+      <p class="status" id="status"><span class="dot"></span><span id="status-text"></span></p>
+      <button class="primary wide big" id="record"></button>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button id="open-submit">Submit time</button>
+      <button id="timeline">Timeline</button>
+    </div>
+    <p style="text-align:center;margin-top:10px"><button class="quiet" id="again">Sign in again</button></p>
+  </section>
+
+  <section id="submit" hidden>
+    <p><button class="quiet" id="back">← Back</button></p>
+    <h1>Submit time</h1>
+    <p class="sub">Open any block to read all of it. The filter misses some things, such as names in ordinary sentences.</p>
+    <label for="project">Project</label>
+    <select id="project"></select>
+    <label for="repo">Repository link (optional)</label>
+    <input id="repo" placeholder="https://github.com/you/project">
+    <div id="blocks"></div>
+    <div class="foot">
+      <p class="note" id="kept"></p>
+      <button class="primary wide" id="upload"></button>
+      <div class="row" id="confirm" hidden>
+        <button id="cancel">Cancel</button>
+        <button class="primary" id="send">Yes, send it</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+  // Text from your prompts only ever goes into textContent, never into markup.
+  const $ = (id) => document.getElementById(id);
+  const send = (action, data = {}) => window.webkit.messageHandlers.verum.postMessage(JSON.stringify({ action, ...data }));
+  const el = (tag, text, cls) => Object.assign(document.createElement(tag), { textContent: text ?? "", className: cls ?? "" });
+  let state = {}, payload = null, leftOut = new Set();
+
+  const chosen = () => payload ? payload.blocks.filter((b) => !leftOut.has(b.id)) : [];
+
+  function footer(confirming) {
+    const count = chosen().length;
+    $("upload").hidden = confirming;
+    $("confirm").hidden = !confirming;
+    $("upload").disabled = !count || state.uploading;
+    $("upload").textContent = state.uploading ? "Uploading…" : `Upload ${count} block${count === 1 ? "" : "s"}`;
+    $("kept").textContent = confirming ? `Send ${count} block${count === 1 ? "" : "s"} of ${payload.project} to ${state.server}? ${state.kept}` : state.kept;
+  }
+
+  function blockCard(block) {
+    const card = el("div", "", "card block");
+    const head = el("div", "", "block-head");
+    const words = el("div");
+    words.append(el("p", block.when, "when"), el("p", block.text.next_prompt, "said"));
+    const box = Object.assign(el("input"), { type: "checkbox", checked: !leftOut.has(block.id), title: "Include this block" });
+    box.setAttribute("aria-label", "Include this block");
+    box.onchange = () => {
+      box.checked ? leftOut.delete(block.id) : leftOut.add(block.id);
+      card.classList.toggle("off", !box.checked);
+      footer(false);
+    };
+    head.append(box, words);
+    const details = el("details");
+    details.append(el("summary", "Read everything it sends"));
+    const part = (title, body) => details.append(el("h3", title), el("pre", body));
+    part("Your prompt", block.text.prompt);
+    part("The reply", block.text.reply);
+    part("Your next prompt", block.text.next_prompt);
+    block.text.history.forEach(([asked, answered]) => part("Earlier exchange", `${asked}\n---\n${answered}`));
+    const { text, when, ...measured } = block;
+    part("Measurements", JSON.stringify({ ...measured, project: payload.project, git: payload.git }, null, 2));
+    card.append(head, details);
+    return card;
+  }
+
+  const views = {
+    state(next) {
+      state = next;
+      $("account").textContent = state.connected ? state.server.replace(/^https?:\/\//, "") : "Not signed in";
+      const signedOut = !state.connected && !state.recording;
+      $("account").hidden = signedOut;
+      $("welcome").hidden = !signedOut;
+      $("home").hidden = signedOut || !!payload;
+      $("connect").disabled = state.connecting;
+      $("connect").textContent = state.connecting ? "Waiting for your browser…" : "Sign in with Hack Club";
+      $("record").textContent = state.recording ? "Stop recording" : "Start recording";
+      $("status").className = state.recording ? "status live" : "status";
+      $("status-text").textContent = state.recording ? `Recording for ${state.minutes} min` : "Not recording";
+      $("total").textContent = state.total;
+      if (payload) footer(!$("confirm").hidden);
+    },
+    submit(next) {
+      payload = next.payload;
+      $("project").replaceChildren(...next.projects.map((name) => new Option(name, name, false, name === payload.project)));
+      $("blocks").replaceChildren(...payload.blocks.map(blockCard));
+      $("home").hidden = true;
+      $("submit").hidden = false;
+      footer(false);
+    },
+    home() {
+      payload = null;
+      $("home").hidden = !state.connected && !state.recording;
+      $("submit").hidden = true;
+      window.scrollTo(0, 0);
+    },
+    message({ text, bad }) {
+      $("banner").textContent = text;
+      $("banner").className = bad ? "banner bad" : "banner";
+      $("banner").hidden = !text;
+      if (text) window.scrollTo(0, 0);
+    },
+  };
+
+  const clear = () => views.message({ text: "" });
+  const act = (id, run) => { $(id).onclick = () => { clear(); run(); }; };
+  act("record", () => send("toggle"));
+  act("connect", () => send("connect"));
+  act("again", () => send("connect"));
+  act("timeline", () => send("timeline"));
+  act("open-submit", () => { leftOut = new Set(); $("repo").value = ""; send("submit"); });
+  act("back", () => views.home());
+  act("upload", () => footer(true));
+  act("cancel", () => footer(false));
+  act("send", () => {
+    send("upload", { project: payload.project, repo: $("repo").value.trim(), drop: [...leftOut] });
+    footer(false);
+  });
+  $("project").onchange = () => { leftOut = new Set(); send("submit", { project: $("project").value }); };
+  send("ready");
+</script>
+</html>
