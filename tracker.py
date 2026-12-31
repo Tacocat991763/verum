@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-"""Tracker V0.0.1.  record | timeline | submit --project NAME"""
+"""Tracker V0.0.1.  record | timeline | check | submit --project NAME"""
 import argparse
 import html
 import json
@@ -80,6 +80,10 @@ def all_blocks(settings, days):
         if e.id not in blocks:
             blocks[e.id] = core.make_block(e, segments, settings["redact_words"])
     return sorted(blocks.values(), key=lambda b: b["next_at"])
+
+
+def current_keywords():
+    return core.keywords(logs.recent_prompts(time.time() - 3 * 3600))
 
 
 def write_timeline(settings, days):
@@ -172,6 +176,7 @@ def main():
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("record", help="record activity until Ctrl+C")
     sub.add_parser("timeline", help="write the local timeline page").add_argument("--days", type=int, default=7)
+    sub.add_parser("check", help="show how each window is sorted, saving nothing")
     s = sub.add_parser("submit", help="preview, then upload one project")
     s.add_argument("--project", required=True)
     s.add_argument("--repo", default="", help="link to the public repository")
@@ -186,6 +191,9 @@ def main():
         print(f"{count} blocks, {seconds / 60:.1f} counted minutes. Open {page}")
     elif args.command == "submit":
         submit(settings, args)
+    elif args.command == "check":
+        import capture
+        capture.check(settings["tool_apps"], current_keywords())
     else:
         import capture
         started = time.time()
@@ -196,7 +204,7 @@ def main():
 
         try:
             capture.record(ACTIVITY, settings["tool_apps"], tick,
-                           keywords=lambda: core.keywords(logs.recent_prompts(time.time() - 3 * 3600)))
+                           keywords=current_keywords)
         finally:
             time.sleep(1)
             tick()

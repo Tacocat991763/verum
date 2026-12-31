@@ -11,3 +11,4 @@ Timed session: 10.5 min by hand, 13.2 tracked. Cause: AFK with Claude in front c
 Second timed session: 30 s off, with some Firefox research that is not counted at all (1.5 min). Recorder later crashed when a mouse disappeared; fixed. Next: decide how browser research counts.
 Added research pages: browser titles matched to project words inside KWin (user chose reading titles). Matching code tested in KWin; not yet tried with real Firefox pages.
 Moved matching out of KWin into core.categorize so it works on any system; KDE only reports the front app and title (session bus, not the system log).
+Third timed session: 2:41 by stopwatch, 0 counted; browser pages did not match the few project words. Added `check` to see why.

@@ -175,6 +175,27 @@ report(workspace.activeWindow);
         os.unlink(self.path)
 
 
+def check(tool_apps, keywords):
+    """Show live how each front window is sorted. Printed to your terminal, never saved."""
+    front = FrontWatcher(tool_apps, keywords)
+    names, words = keywords
+    print("Folder names (one is enough):", ", ".join(names) or "none")
+    print("Recent words (two needed):", ", ".join(words) or "none")
+    print("Switch between windows. Ctrl+C to stop.\n")
+    shown = None
+    try:
+        while True:
+            if select.select([front.monitor.stdout], [], [], 0.5)[0]:
+                front.read()
+            if front.window != shown:
+                shown = front.window
+                print(f"{front.category:9} {shown[0]:24} {shown[1][:80]}", flush=True)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        front.close()
+
+
 def record(activity_file, tool_apps, on_tick=lambda: None, seconds=None, keywords=lambda: ((), ())):
     """Append one line per stretch of unchanged state until interrupted."""
     def stop(*_):
