@@ -86,30 +86,6 @@ class Rules(unittest.TestCase):
         self.assertEqual(core.work_spans(segments), [(0, 50), (55, 60), (200, 210)])
         self.assertEqual(list(core.subtract((0, 50), [(10, 20), (45, 90)])), [(0, 10), (20, 45)])
 
-    def test_matching_research_counts_and_other_browsing_does_not(self):
-        def seg(start, end, front):
-            return {"start": start, "end": end, "front": front, "active": True, "typing": False, "scroll": False}
-
-        segments = [seg(0, 60, "tool"), seg(60, 120, "research"), seg(120, 180, "other")]
-        self.assertEqual(core.work_spans(segments), [(0, 120)])
-
-    def test_keywords_skip_filler_words(self):
-        names, words = core.keywords([(0, "/home/x/main/robot-arm", "how do I use the zenoh router")])
-        self.assertEqual(names, ["arm", "robot"])
-        self.assertEqual(words, ["router", "zenoh"])
-
-    def test_only_matching_browser_pages_are_research(self):
-        def sort(app, title):
-            return core.categorize(app, title, ["konsole"], (["robot"], ["router", "zenoh"]))
-
-        self.assertEqual(sort("firefox", "Zenoh router setup - Mozilla Firefox"), "research")
-        self.assertEqual(sort("chrome.exe", "Robot videos"), "research")
-        self.assertEqual(sort("Safari", "router reviews"), "other")
-        self.assertEqual(sort("firefox", "zenoh router (Private Browsing)"), "other")
-        self.assertEqual(sort("org.kde.dolphin", "robot"), "other")
-        self.assertEqual(sort("org.kde.konsole", "anything"), "tool")
-        self.assertEqual(sort("", ""), "unknown")
-
     def test_filter(self):
         text, n = redact("a@b.co /home/sam/x password=hunter22 sk-abcdefghijklmnopqrstu 555-123-4567")
         for secret in ("a@b.co", "sam", "hunter22", "sk-abc", "4567"):

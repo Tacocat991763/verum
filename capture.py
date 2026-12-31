@@ -1,8 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Record activity on KDE Wayland: front app category, input yes/no, mouse use.
 
-No keyboard device is opened. The front window's app and title are held in memory
-just long enough for core.categorize to sort them, and are never saved.
+No keyboard device is opened, no window title is read and no app name is stored.
 """
 import json
 import os
@@ -15,10 +14,8 @@ import tempfile
 import time
 from pathlib import Path
 
-import core
-
 IDLE_MS = 2000
-INTERFACE = "dev.tracker.Front"
+MARK = "TRACKERFRONT "
 SCRIPT_NAME = "tracker-front"
 
 
@@ -112,31 +109,21 @@ def read_mouse(mice, fd):
 
 
 class FrontWatcher:
-    """The KDE part: learn the front window's app and title. core.categorize does the rest.
+    """A temporary KWin script that reports only 'tool', 'other' or 'unknown'."""
 
-    A temporary KWin script sends them over the session bus, where dbus-monitor picks
-    them up. Nothing goes through the system log. Windows and macOS need their own
-    version of this class.
-    """
-
-    def __init__(self, tool_apps, keywords=((), ())):
-        self.tool_apps, self.keywords = tool_apps, keywords
-        self.window, self.category, self.buffer, self.pending = ("", ""), "unknown", "", None
-        self.monitor = subprocess.Popen(
-            ["dbus-monitor", "--session", f"interface='{INTERFACE}'"], stdout=subprocess.PIPE)
+    def __init__(self, tool_apps):
+        self.category, self.buffer = "unknown", ""
         source = f"""
+const tools = {json.dumps([a.lower() for a in tool_apps])};
 function report(w) {{
-    callDBus("org.freedesktop.DBus", "/tracker", "{INTERFACE}", "Window",
-             w ? String(w.resourceClass) : "", w ? String(w.caption).replace(/\\s+/g, " ") : "");
+    const c = w && w.resourceClass ? String(w.resourceClass).toLowerCase() : "";
+    console.info("{MARK}" + (!c ? "unknown" : tools.some(t => c.includes(t)) ? "tool" : "other"));
 }}
-function watch(w) {{
-    if (w) w.captionChanged.connect(() => {{ if (w === workspace.activeWindow) report(w); }});
-}}
-workspace.windowList().forEach(watch);
-workspace.windowAdded.connect(watch);
 workspace.windowActivated.connect(report);
 report(workspace.activeWindow);
 """
+        self.journal = subprocess.Popen(["journalctl", "--user", "-f", "-n0", "-o", "cat"],
+                                        stdout=subprocess.PIPE)
         with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False) as f:
             f.write(source)
         self.path = f.name
@@ -151,58 +138,25 @@ report(workspace.activeWindow);
                        check=True, capture_output=True)
 
     def read(self):
-        self.buffer += os.read(self.monitor.stdout.fileno(), 65536).decode(errors="replace")
+        self.buffer += os.read(self.journal.stdout.fileno(), 65536).decode(errors="replace")
         *lines, self.buffer = self.buffer.split("\n")
         for line in lines:
-            if line.startswith("method call") and line.endswith("member=Window"):
-                self.pending = []
-            elif self.pending is not None and line.startswith('   string "'):
-                self.pending.append(line[len('   string "'):-1])
-                if len(self.pending) == 2:
-                    self.window, self.pending = tuple(self.pending), None
-                    self.sort()
-
-    def sort(self):
-        self.category = core.categorize(*self.window, self.tool_apps, self.keywords)
-
-    def update(self, keywords):
-        self.keywords = keywords
-        self.sort()
+            if MARK in line:
+                self.category = line.split(MARK)[1].strip()
 
     def close(self):
         self.kwin("unloadScript", SCRIPT_NAME)
-        self.monitor.terminate()
+        self.journal.terminate()
         os.unlink(self.path)
 
 
-def check(tool_apps, keywords):
-    """Show live how each front window is sorted. Printed to your terminal, never saved."""
-    front = FrontWatcher(tool_apps, keywords)
-    names, words = keywords
-    print("Folder names (one is enough):", ", ".join(names) or "none")
-    print("Recent words (two needed):", ", ".join(words) or "none")
-    print("Switch between windows. Ctrl+C to stop.\n")
-    shown = None
-    try:
-        while True:
-            if select.select([front.monitor.stdout], [], [], 0.5)[0]:
-                front.read()
-            if front.window != shown:
-                shown = front.window
-                print(f"{front.category:9} {shown[0]:24} {shown[1][:80]}", flush=True)
-    except KeyboardInterrupt:
-        pass
-    finally:
-        front.close()
-
-
-def record(activity_file, tool_apps, on_tick=lambda: None, seconds=None, keywords=lambda: ((), ())):
+def record(activity_file, tool_apps, on_tick=lambda: None, seconds=None):
     """Append one line per stretch of unchanged state until interrupted."""
     def stop(*_):
         raise KeyboardInterrupt
 
     signal.signal(signal.SIGTERM, stop)
-    idle, front = IdleWatcher(), FrontWatcher(tool_apps, keywords())
+    idle, front = IdleWatcher(), FrontWatcher(tool_apps)
     mice = {}
     open_mice(mice)
     print(f"Recording with {len(mice)} mouse device(s). Ctrl+C to stop.")
@@ -216,11 +170,11 @@ def record(activity_file, tool_apps, on_tick=lambda: None, seconds=None, keyword
 
     try:
         while seconds is None or time.time() - started < seconds:
-            ready, _, _ = select.select([idle.sock, front.monitor.stdout, *mice], [], [], 0.2)
+            ready, _, _ = select.select([idle.sock, front.journal.stdout, *mice], [], [], 0.2)
             for source in ready:
                 if source is idle.sock:
                     idle.read()
-                elif source is front.monitor.stdout:
+                elif source is front.journal.stdout:
                     front.read()
                 else:
                     data = read_mouse(mice, source)
@@ -248,7 +202,6 @@ def record(activity_file, tool_apps, on_tick=lambda: None, seconds=None, keyword
             if now - last_tick >= 30:
                 last_tick = now
                 open_mice(mice)  # a mouse that woke up or was plugged back in
-                front.update(keywords())
                 on_tick()
     except KeyboardInterrupt:
         pass

@@ -13,8 +13,6 @@ Passive time tracking for building with AI. AGPL-3.0. The name is a placeholder.
 
 The timeline also counts **hands-on work**: keyboard or mouse activity in a coding tool, bridging pauses up to 30 seconds. AI reading time also needs these signs of you, so sitting AFK does not count. It guesses the project from the nearest AI exchange, and these rows cannot be submitted yet.
 
-**Research pages** count the same way. When a browser is in front, the page title is checked against your project folder names and the words in your prompts from the last 3 hours (one folder name, or two words). The title is checked in memory on your computer and only the answer is kept, so titles are never saved or sent. The matching is plain Python and works anywhere; reading the front window is written for KDE only so far. Private and incognito windows are skipped. Matching is rough: a video whose title has your project words counts, and a search using words you have not typed does not.
-
 ## Run it
 
 Python 3, KDE Plasma on Wayland, and membership of the `input` group (to read mouse scrolling).

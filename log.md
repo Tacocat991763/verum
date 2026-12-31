@@ -12,3 +12,4 @@ Second timed session: 30 s off, with some Firefox research that is not counted a
 Added research pages: browser titles matched to project words inside KWin (user chose reading titles). Matching code tested in KWin; not yet tried with real Firefox pages.
 Moved matching out of KWin into core.categorize so it works on any system; KDE only reports the front app and title (session bus, not the system log).
 Third timed session: 2:41 by stopwatch, 0 counted; browser pages did not match the few project words. Added `check` to see why.
+Removed browser tracking (user's call: matching missed too much). Browser time is not counted.

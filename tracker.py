@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-"""Tracker V0.0.1.  record | timeline | check | submit --project NAME"""
+"""Tracker V0.0.1.  record | timeline | submit --project NAME"""
 import argparse
 import html
 import json
@@ -82,10 +82,6 @@ def all_blocks(settings, days):
     return sorted(blocks.values(), key=lambda b: b["next_at"])
 
 
-def current_keywords():
-    return core.keywords(logs.recent_prompts(time.time() - 3 * 3600))
-
-
 def write_timeline(settings, days):
     rows, spans, blocks = [], [], all_blocks(settings, days)
     since = time.time() - days * 86400
@@ -107,11 +103,8 @@ def write_timeline(settings, days):
             near = min(blocks, key=lambda b: abs(b["next_at"] - end), default=None)
             project = near["project"] if near and abs(near["next_at"] - end) < 1800 else "unknown"
             when = f"{datetime.fromtimestamp(start):%a %d %H:%M} to {datetime.fromtimestamp(end):%H:%M}"
-            research = sum(max(0, min(end, s["end"]) - max(start, s["start"]))
-                           for s in segments if s["front"] == "research")
-            why = "Research pages" if research > (end - start) / 2 else "Hands-on work"
             rows.append((end, [when, project, f"{(end - start) / 60:.1f}",
-                               f"{why} (project is a guess).", "", ""]))
+                               "Hands-on work (project is a guess).", "", ""]))
     rows = ["<tr>" + "".join(f"<td>{html.escape(c)}</td>" for c in cells) + "</tr>"
             for _, cells in sorted(rows, key=lambda r: r[0])]
     page = DATA / "timeline.html"
@@ -176,7 +169,6 @@ def main():
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("record", help="record activity until Ctrl+C")
     sub.add_parser("timeline", help="write the local timeline page").add_argument("--days", type=int, default=7)
-    sub.add_parser("check", help="show how each window is sorted, saving nothing")
     s = sub.add_parser("submit", help="preview, then upload one project")
     s.add_argument("--project", required=True)
     s.add_argument("--repo", default="", help="link to the public repository")
@@ -191,9 +183,6 @@ def main():
         print(f"{count} blocks, {seconds / 60:.1f} counted minutes. Open {page}")
     elif args.command == "submit":
         submit(settings, args)
-    elif args.command == "check":
-        import capture
-        capture.check(settings["tool_apps"], current_keywords())
     else:
         import capture
         started = time.time()
@@ -203,8 +192,7 @@ def main():
             write_timeline(settings, 7)
 
         try:
-            capture.record(ACTIVITY, settings["tool_apps"], tick,
-                           keywords=current_keywords)
+            capture.record(ACTIVITY, settings["tool_apps"], tick)
         finally:
             time.sleep(1)
             tick()
