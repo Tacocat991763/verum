@@ -14,3 +14,9 @@ over the website's front page.
 
 Before going live: write our own terms and privacy page, check what the docs and
 editor extensions point at, and try a real rating model.
+
+Live: the Rails app replaced the Python MVP at verum.screaminbanana.hackclub.app, running
+in Podman (see deploy/). Sign-up is invitation only. The old site is stopped but kept.
+
+Next: check sign-in, make a new token, submit real work with the AI tunnel up. Then
+publish this code (the footer links to the old repository) and write a privacy notice.
