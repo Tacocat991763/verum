@@ -31,3 +31,8 @@ The recorder now connects with Hack Club sign-in in the browser (OAuth with PKCE
 token to paste. Not deployed. Not yet clicked through by hand.
 
 Next: try the sign-in by hand, deploy, then the desktop window.
+
+Added a window for the recorder: python3 client/app.py (Tkinter, nothing to download).
+Sign in, start/stop, submit with a preview. Only one recorder can run at a time.
+
+Next: try it on real work, then package it as one file for people without Python.

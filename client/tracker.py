@@ -134,41 +134,86 @@ def git_summary(cwd, start, end):
             "deleted": sum(int(c[1]) for c in changes if c[1].isdigit())}
 
 
-def submit(settings, args):
+KEPT = "The server keeps the text, encrypted, until an AI service has rated it: 7 days at most."
+
+
+class Refused(Exception):
+    pass
+
+
+def connect(server):
+    """Sign in through the browser and save the token on this computer."""
+    import signin
+    server = server.rstrip("/")
+    parts = urlsplit(server)
+    if parts.scheme != "https" and parts.hostname not in ("127.0.0.1", "localhost", "::1"):
+        raise ValueError("Refusing to sign in over unencrypted HTTP to another computer.")
+    token = signin.sign_in(server)
+    DATA.mkdir(parents=True, exist_ok=True)
+    path = DATA / "config.json"
+    saved = json.loads(path.read_text()) if path.exists() else {}
+    path.touch(mode=0o600)
+    path.write_text(json.dumps({**saved, "server": server, "token": token}, indent=2))
+    return path
+
+
+def unsent():
+    """Recorded blocks that have not been uploaded."""
     done = set(SUBMITTED.read_text().split()) if SUBMITTED.exists() else set()
-    blocks = [b for b in lines(BLOCKS)
-              if b["project"] == args.project and b["id"] not in {*args.drop, *done}]
+    return [b for b in lines(BLOCKS) if b["id"] not in done]
+
+
+def prepare(project, repo="", drop=()):
+    """Everything an upload of `project` would send, or None when there is nothing new."""
+    blocks = [b for b in unsent() if b["project"] == project and b["id"] not in set(drop)]
     if not blocks:
-        sys.exit("No new recorded blocks for that project. Only time captured by `record` can be submitted.")
-    payload = {
-        "project": args.project,
-        "repo": args.repo,
+        return None
+    return {
+        "project": project,
+        "repo": repo,
         "git": git_summary(blocks[0]["cwd"], blocks[0]["replied_at"], blocks[-1]["next_at"]),
         "blocks": [{k: b[k] for k in (*core.METRICS, "text")} for b in blocks],
     }
-    preview = DATA / "preview.json"
-    preview.write_text(json.dumps(payload, indent=2))
-    preview.chmod(0o600)
-    print(f"{len(blocks)} blocks. EVERYTHING that will be sent is in:\n  {preview}")
-    print(f"Destination: {settings['server']}")
-    print("The server keeps the text, encrypted, until an AI service has rated it: 7 days at most.")
-    print("The filter misses some things, such as names in ordinary sentences. Read the file.")
-    print("To leave a block out, run again with --drop BLOCK_ID.")
-    if input('Type "yes" to upload: ').strip() != "yes":
-        sys.exit("Nothing was sent.")
+
+
+def upload(settings, payload, on_block=lambda number, result: None):
+    """Send one block at a time, to stay under the size limit. Returns (seconds, flagged)."""
     total, flagged = 0.0, 0
-    for number, block in enumerate(payload["blocks"], 1):  # one at a time, to stay under the size limit
+    for number, block in enumerate(payload["blocks"], 1):
         try:
             result = post(settings, "/api/v1/ai/blocks",
                           {**{k: payload[k] for k in ("project", "repo", "git")}, "block": block})
         except urllib.error.HTTPError as error:
-            sys.exit(f"The server refused block {number} ({error.code}): {error.read().decode()}\n"
-                     "Earlier blocks are saved. Run submit again for the rest.")
+            raise Refused(f"The server refused block {number} ({error.code}): {error.read().decode()}\n"
+                          "Earlier blocks are saved. Submit again for the rest.") from error
         with open(SUBMITTED, "a") as f:
             f.write(block["id"] + "\n")
         total += result["seconds"]
         flagged += bool(result["flags"])
-        print(f"  {number}/{len(blocks)}: {result['verdict']}, {result['seconds'] / 60:.1f} min")
+        on_block(number, result)
+    return total, flagged
+
+
+def submit(settings, args):
+    payload = prepare(args.project, args.repo, args.drop)
+    if not payload:
+        sys.exit("No new recorded blocks for that project. Only time captured by `record` can be submitted.")
+    preview = DATA / "preview.json"
+    preview.write_text(json.dumps(payload, indent=2))
+    preview.chmod(0o600)
+    count = len(payload["blocks"])
+    print(f"{count} blocks. EVERYTHING that will be sent is in:\n  {preview}")
+    print(f"Destination: {settings['server']}")
+    print(KEPT)
+    print("The filter misses some things, such as names in ordinary sentences. Read the file.")
+    print("To leave a block out, run again with --drop BLOCK_ID.")
+    if input('Type "yes" to upload: ').strip() != "yes":
+        sys.exit("Nothing was sent.")
+    try:
+        total, flagged = upload(settings, payload, lambda number, result: print(
+            f"  {number}/{count}: {result['verdict']}, {result['seconds'] / 60:.1f} min"))
+    except Refused as error:
+        sys.exit(str(error))
     print(f"Done: {total / 60:.1f} minutes, {flagged} blocks flagged.")
 
 
@@ -189,20 +234,10 @@ def main():
     DATA.mkdir(parents=True, exist_ok=True)
     settings = config()
     if args.command == "connect":
-        import signin
-        server = args.server.rstrip("/")
-        parts = urlsplit(server)
-        if parts.scheme != "https" and parts.hostname not in ("127.0.0.1", "localhost", "::1"):
-            sys.exit("Refusing to sign in over unencrypted HTTP to another computer.")
         try:
-            token = signin.sign_in(server)
+            print(f"Saved in {connect(args.server)}")
         except (ValueError, OSError) as error:
             sys.exit(f"Not connected: {error}")
-        path = DATA / "config.json"
-        saved = json.loads(path.read_text()) if path.exists() else {}
-        path.touch(mode=0o600)
-        path.write_text(json.dumps({**saved, "server": server, "token": token}, indent=2))
-        print(f"Saved in {path}")
     elif args.command == "timeline":
         page, seconds, count = write_timeline(settings, args.days)
         print(f"{count} blocks, {seconds / 60:.1f} counted minutes. Open {page}")
@@ -210,6 +245,13 @@ def main():
         submit(settings, args)
     else:
         import capture
+        import fcntl
+        # Two recorders would write over each other and unload each other's KWin script.
+        lock = open(DATA / "record.lock", "w")
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            sys.exit("Verum is already recording. Stop the other recorder first.")
         started = time.time()
 
         def tick():
