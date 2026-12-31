@@ -37,6 +37,9 @@ class ApplicationController < ActionController::Base
   end
 
   def try_rack_mini_profiler_enable
+    # Off unless asked for: its badge covers the menu button.
+    return if ENV["MINI_PROFILER"].blank?
+
     if current_user && (current_user.admin_level == "admin" || current_user.admin_level == "superadmin")
       Rack::MiniProfiler.authorize_request
     end
