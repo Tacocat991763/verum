@@ -165,7 +165,9 @@
 
     <footer class="py-10 text-center text-sm text-secondary">
       Verum is Latin for "true".
-      <a class="underline" href="https://github.com/Tacocat991763/verum"
+      <a
+        class="underline"
+        href="https://github.com/Tacocat991763/verum/tree/verum-hackatime"
         >Source</a
       >, built on
       <a class="underline" href="https://github.com/hackclub/hackatime"

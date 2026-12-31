@@ -74,3 +74,5 @@ pg-dump-all-*
 /Dockerfile*
 /buildkitd.toml
 /docker-container-buildkitd.toml
+
+**/__pycache__/

@@ -24,7 +24,7 @@
         { label: "Slack", href: "https://hackclub.com/slack", external: true },
         {
           label: "GitHub",
-          href: "https://github.com/hackclub/hackatime",
+          href: "https://github.com/Tacocat991763/verum/tree/verum-hackatime",
           external: true,
         },
         { label: "Hack Club", href: "https://hackclub.com", external: true },

@@ -89,3 +89,5 @@ target.txt
 .amp/*
 !.amp/services.yaml
 plans/
+
+__pycache__/
