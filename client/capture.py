@@ -13,11 +13,24 @@ import time
 IDLE_MS = 2000
 
 
+def categorize(app, tool_apps):
+    """"tool", "other" or "unknown". The app's name is not kept."""
+    if not app:
+        return "unknown"
+    return "tool" if any(t.lower() in app.lower() for t in tool_apps) else "other"
+
+
 def open_watcher(tool_apps, env=os.environ, platform=sys.platform):
+    if platform == "win32":
+        import windows
+        return windows.Watcher(tool_apps)
+    if platform == "darwin":
+        import mac
+        return mac.Watcher(tool_apps)
     if platform == "linux" and env.get("WAYLAND_DISPLAY") and "KDE" in env.get("XDG_CURRENT_DESKTOP", ""):
         import kde
         return kde.Watcher(tool_apps)
-    raise SystemExit("Verum can only record on KDE Plasma with Wayland so far.")
+    raise SystemExit("On Linux, Verum can only record on KDE Plasma with Wayland so far.")
 
 
 def record(activity_file, tool_apps, on_tick=lambda: None, seconds=None, watcher=None):

@@ -103,6 +103,7 @@
       <button class="wide" id="editor"></button>
       <p class="note center">Counts code you write yourself in VS Code. It installs the WakaTime extension, which sends file paths, project names and languages to Verum.</p>
     </div>
+    <p style="text-align:center;margin-top:10px"><button class="quiet" id="dashboard" hidden>Open dashboard</button></p>
     <p style="text-align:center;margin-top:10px"><button class="quiet" id="again">Sign in again</button></p>
   </section>
 
@@ -129,7 +130,12 @@
 <script>
   // Text from your prompts only ever goes into textContent, never into markup.
   const $ = (id) => document.getElementById(id);
-  const send = (action, data = {}) => window.webkit.messageHandlers.verum.postMessage(JSON.stringify({ action, ...data }));
+  // app.py listens on a WebKit handler; window.py (pywebview) offers pywebview.api.
+  const gtk = window.webkit?.messageHandlers?.verum;
+  const send = (action, data = {}) => {
+    const message = JSON.stringify({ action, ...data });
+    gtk ? gtk.postMessage(message) : window.pywebview.api.post(message);
+  };
   const el = (tag, text, cls) => Object.assign(document.createElement(tag), { textContent: text ?? "", className: cls ?? "" });
   let state = {}, payload = null, leftOut = new Set();
 
@@ -184,6 +190,7 @@
       $("status").className = state.recording ? "status live" : "status";
       $("status-text").textContent = state.recording ? `Recording for ${state.minutes} min` : "Not recording";
       $("total").textContent = state.total;
+      $("dashboard").hidden = !state.dashboard; // app.py has a Dashboard tab instead
       $("editor-card").hidden = state.editor === "none";
       $("editor").disabled = state.editor === "adding";
       $("editor").textContent = { on: "Editor tracking is on · set up again", adding: "Setting up… check your browser", off: "Track my editor" }[state.editor] ?? "";
@@ -218,6 +225,7 @@
   act("again", () => send("connect"));
   act("timeline", () => send("timeline"));
   act("editor", () => send("editor"));
+  act("dashboard", () => send("dashboard"));
   act("open-submit", () => { leftOut = new Set(); $("repo").value = ""; send("submit"); });
   act("back", () => views.home());
   act("upload", () => footer(true));
@@ -227,6 +235,7 @@
     footer(false);
   });
   $("project").onchange = () => { leftOut = new Set(); send("submit", { project: $("project").value }); };
-  send("ready");
+  if (gtk || window.pywebview?.api) send("ready");
+  else window.addEventListener("pywebviewready", () => send("ready"));
 </script>
 </html>

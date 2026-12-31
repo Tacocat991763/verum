@@ -71,3 +71,7 @@ Nothing deployed.
 
 Next: install and use Codex, Gemini CLI, OpenCode and Cursor once, check their readers,
 then push and redeploy.
+
+New cross-platform window (client/window.py), Windows and macOS recorders, and
+client/build.py. The Linux package builds and passes its self-check. Windows and
+Mac are untested. Next: build and test there, then change the setup page.

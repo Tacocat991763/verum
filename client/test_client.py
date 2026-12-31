@@ -16,6 +16,7 @@ import capture
 import core
 import editor
 import logs
+import mac
 import tracker
 import signin
 from pii import redact
@@ -193,7 +194,28 @@ class RecordLoop(unittest.TestCase):
 
     def test_an_unsupported_system_is_told_so(self):
         with self.assertRaises(SystemExit):
-            capture.open_watcher([], env={}, platform="win32")
+            capture.open_watcher([], env={}, platform="freebsd")
+
+
+class MacWatcher(unittest.TestCase):
+    """Against a stand-in for Quartz. The real thing needs a Mac."""
+
+    def test_front_app_and_scrolling(self):
+        counts = {22: 0}
+
+        class Quartz:
+            kCGWindowListOptionOnScreenOnly, kCGWindowListExcludeDesktopElements, kCGNullWindowID = 1, 16, 0
+            CGEventSourceCounterForEventType = staticmethod(lambda _, kind: counts.get(kind, 0))
+            CGEventSourceSecondsSinceLastEventType = staticmethod(lambda *_: 0.5)
+            CGWindowListCopyWindowInfo = staticmethod(lambda *_: [
+                {"kCGWindowLayer": 25, "kCGWindowOwnerName": "Dock"},
+                {"kCGWindowLayer": 0, "kCGWindowOwnerName": "Code"}])
+
+        watcher = mac.Watcher(["code"], quartz=Quartz)
+        self.assertEqual((watcher.front, watcher.active), ("tool", True))
+        self.assertEqual(watcher.wait(0), (False, False))
+        counts[22] = 3
+        self.assertEqual(watcher.wait(0), (True, True))
 
 
 if __name__ == "__main__":

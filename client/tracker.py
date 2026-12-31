@@ -24,7 +24,10 @@ DEFAULTS = {
     "server": "http://localhost:3000",
     "token": "",
     "tool_apps": ["claude", "code", "codium", "konsole", "kitty", "alacritty",
-                  "ghostty", "jetbrains", "nvim", "zed", "cursor", "godot", "hermes", "opencode"],
+                  "ghostty", "jetbrains", "nvim", "zed", "cursor", "godot", "hermes", "opencode",
+                  # Windows and macOS program names
+                  "windowsterminal", "powershell", "pwsh", "cmd.exe", "terminal", "iterm", "warp",
+                  "pycharm", "idea64", "webstorm", "clion", "rider", "devenv", "sublime"],
     "redact_words": [],
 }
 
@@ -233,6 +236,16 @@ def submit(settings, args):
     print(f"Done: {total / 60:.1f} minutes, {flagged} blocks flagged.")
 
 
+def lock_recorder(lock):
+    """Raises OSError when another recorder already holds the lock."""
+    if os.name == "nt":
+        import msvcrt
+        msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+    else:
+        import fcntl
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -261,12 +274,11 @@ def main():
         submit(settings, args)
     else:
         import capture
-        import fcntl
         # Two recorders would write over each other and unload each other's KWin script.
         lock = open(DATA / "record.lock", "w")
         try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
+            lock_recorder(lock)
+        except OSError:
             sys.exit("Verum is already recording. Stop the other recorder first.")
         started = time.time()
 
