@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 import json
+import shutil
 import sqlite3
+import subprocess
 import tempfile
 import threading
 import time
@@ -9,6 +11,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+import capture
 import core
 import logs
 import server
@@ -85,6 +88,27 @@ class Rules(unittest.TestCase):
                     seg(50, 55, "other"), seg(55, 60), seg(200, 210)]
         self.assertEqual(core.work_spans(segments), [(0, 50), (55, 60), (200, 210)])
         self.assertEqual(list(core.subtract((0, 50), [(10, 20), (45, 90)])), [(0, 10), (20, 45)])
+
+    def test_matching_research_counts_and_other_browsing_does_not(self):
+        def seg(start, end, front):
+            return {"start": start, "end": end, "front": front, "active": True, "typing": False, "scroll": False}
+
+        segments = [seg(0, 60, "tool"), seg(60, 120, "research"), seg(120, 180, "other")]
+        self.assertEqual(core.work_spans(segments), [(0, 120)])
+
+    def test_keywords_skip_filler_words(self):
+        names, words = core.keywords([(0, "/home/x/main/robot-arm", "how do I use the zenoh router")])
+        self.assertEqual(names, ["arm", "robot"])
+        self.assertEqual(words, ["router", "zenoh"])
+
+    @unittest.skipUnless(shutil.which("node"), "needs node to run the KWin matching code")
+    def test_title_matching(self):
+        titles = ["Zenoh router setup - Mozilla Firefox", "robot videos", "router reviews",
+                  "zenoh router (Private Browsing)"]
+        script = capture.MATCH_JS + (f"console.log(JSON.stringify({json.dumps(titles)}"
+                                     ".map(t => matches(t, ['robot'], ['router', 'zenoh']))));")
+        out = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True).stdout
+        self.assertEqual(json.loads(out), [True, True, False, False])
 
     def test_filter(self):
         text, n = redact("a@b.co /home/sam/x password=hunter22 sk-abcdefghijklmnopqrstu 555-123-4567")

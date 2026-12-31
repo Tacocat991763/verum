@@ -66,6 +66,18 @@ def read_records(path):
                 continue  # a line still being written
 
 
+def recent_prompts(since, root=LOGS):
+    """(time, folder, text) of each human prompt, including ones not yet followed up."""
+    found = []
+    for path in root.glob("*/*.jsonl"):
+        if path.stat().st_mtime >= since:
+            for r in read_records(path):
+                if (r.get("type") == "user" and (r.get("origin") or {}).get("kind") == "human"
+                        and not r.get("isMeta") and not r.get("isSidechain") and timestamp(r) >= since):
+                    found.append((timestamp(r), r.get("cwd", "?"), text_of(r)))
+    return sorted(found)
+
+
 def all_exchanges(since, root=LOGS):
     seen, found = set(), []
     for path in sorted(root.glob("*/*.jsonl")):

@@ -103,8 +103,11 @@ def write_timeline(settings, days):
             near = min(blocks, key=lambda b: abs(b["next_at"] - end), default=None)
             project = near["project"] if near and abs(near["next_at"] - end) < 1800 else "unknown"
             when = f"{datetime.fromtimestamp(start):%a %d %H:%M} to {datetime.fromtimestamp(end):%H:%M}"
+            research = sum(max(0, min(end, s["end"]) - max(start, s["start"]))
+                           for s in segments if s["front"] == "research")
+            why = "Research pages" if research > (end - start) / 2 else "Hands-on work"
             rows.append((end, [when, project, f"{(end - start) / 60:.1f}",
-                               "Hands-on work (project is a guess).", "", ""]))
+                               f"{why} (project is a guess).", "", ""]))
     rows = ["<tr>" + "".join(f"<td>{html.escape(c)}</td>" for c in cells) + "</tr>"
             for _, cells in sorted(rows, key=lambda r: r[0])]
     page = DATA / "timeline.html"
@@ -192,7 +195,8 @@ def main():
             write_timeline(settings, 7)
 
         try:
-            capture.record(ACTIVITY, settings["tool_apps"], tick)
+            capture.record(ACTIVITY, settings["tool_apps"], tick,
+                           keywords=lambda: core.keywords(logs.recent_prompts(time.time() - 3 * 3600)))
         finally:
             time.sleep(1)
             tick()

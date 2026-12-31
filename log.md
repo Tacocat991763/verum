@@ -9,3 +9,4 @@ Same day: rating now uses an open model through Ollama (tested on the AI PC with
 First real test: hands-on work was missing. Added it to the local timeline; submitting it is still to do.
 Timed session: 10.5 min by hand, 13.2 tracked. Cause: AFK with Claude in front counted as reading. Fixed, pause now 30 s. Check on a new session.
 Second timed session: 30 s off, with some Firefox research that is not counted at all (1.5 min). Recorder later crashed when a mouse disappeared; fixed. Next: decide how browser research counts.
+Added research pages: browser titles matched to project words inside KWin (user chose reading titles). Matching code tested in KWin; not yet tried with real Firefox pages.

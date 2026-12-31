@@ -2,6 +2,7 @@
 """Turn exchanges and activity into blocks, count them and fingerprint them."""
 import hashlib
 import json
+import re
 from pathlib import Path
 
 from pii import redact
@@ -11,12 +12,40 @@ TYPE_WPM = 20
 SHORT_REPLY_WORDS = 150  # fits on screen, so no scrolling is expected
 MAX_RESPOND_SECONDS = 600
 THINKING_GAP_SECONDS = 30  # a pause this short, without leaving the tool, is still work
+WORKING = ("tool", "research")  # "research" is a browser page that matched the project
+STOPWORDS = set("""
+about after again all also and any are back because been before but can cant code could did does doing done dont file
+files find for from get going good got had has have help here home how into its just know let lets like look made
+main make more most much need new not now off okay one only other our out over page please project really right run
+same say see should show some start still stuff such sure take test than thank thanks that the them then there these
+they thing think this time try two use user using very want was way well were what when where which while who why
+will with work working would yeah yes you your desktop documents downloads browser firefox mozilla chrome chromium
+google search youtube reddit
+""".split())
 METRICS = ("id", "project", "replied_at", "next_at", "reply_words", "next_words",
            "measured", "tool_s", "typing_s", "scrolled", "text_hash")
 
 
 def digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
+
+
+def keywords(prompts, limit=200):
+    """(folder names, recent words) that mark a browser page as part of the work.
+
+    prompts is (time, folder, text), oldest first.
+    """
+    def useful(text):
+        return [w for w in re.split(r"[^a-z0-9]+", text.lower())
+                if len(w) >= 3 and not w.isdigit() and w not in STOPWORDS]
+
+    names, words = set(), {}
+    for _, folder, text in reversed(prompts):
+        names.update(useful(Path(folder).name))
+        for word in useful(redact(text)[0]):
+            if len(words) < limit:
+                words[word] = True
+    return sorted(names), sorted(words)
 
 
 def measure(segments, start, end):
@@ -28,7 +57,7 @@ def measure(segments, start, end):
         if overlap <= 0:
             continue
         covered += overlap
-        if s["front"] == "tool":
+        if s["front"] == "tool":  # scrolling a research page says nothing about the reply
             typing += overlap if s["typing"] else 0
             scrolled = scrolled or s["scroll"]
     # A tool in front is not enough: there must be signs of you, or AFK time counts.
@@ -92,7 +121,7 @@ def work_spans(segments):
     for s in sorted(segments, key=lambda s: s["start"]):
         if s["front"] == "other":
             left = True
-        elif s["front"] == "tool" and s.get("active", s["typing"] or s["scroll"]):
+        elif s["front"] in WORKING and s.get("active", s["typing"] or s["scroll"]):
             if not left and s["start"] - spans[-1][1] <= THINKING_GAP_SECONDS:
                 spans[-1][1] = s["end"]
             else:

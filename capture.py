@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Record activity on KDE Wayland: front app category, input yes/no, mouse use.
 
-No keyboard device is opened, no window title is read and no app name is stored.
+No keyboard device is opened and no app name is stored. Browser window titles are
+checked inside KWin and only the answer comes out, so titles are never saved.
 """
 import json
 import os
@@ -17,6 +18,16 @@ from pathlib import Path
 IDLE_MS = 2000
 MARK = "TRACKERFRONT "
 SCRIPT_NAME = "tracker-front"
+BROWSERS = ["firefox", "librewolf", "chrom", "brave", "vivaldi", "opera", "microsoft-edge", "zen"]
+# A page matches if its title has a project folder name, or two words from recent prompts.
+MATCH_JS = """
+function matches(title, names, words) {
+    const t = title.toLowerCase();
+    if (t.includes("private browsing") || t.includes("incognito")) return false;
+    const found = new Set(t.split(/[^a-z0-9]+/));
+    return names.some(n => found.has(n)) || words.filter(w => found.has(w)).length >= 2;
+}
+"""
 
 
 def wire_string(text):
@@ -109,25 +120,46 @@ def read_mouse(mice, fd):
 
 
 class FrontWatcher:
-    """A temporary KWin script that reports only 'tool', 'other' or 'unknown'."""
+    """A temporary KWin script that reports only 'tool', 'research', 'other' or 'unknown'."""
 
-    def __init__(self, tool_apps):
+    def __init__(self, tool_apps, keywords=((), ())):
         self.category, self.buffer = "unknown", ""
-        source = f"""
-const tools = {json.dumps([a.lower() for a in tool_apps])};
-function report(w) {{
+        self.tool_apps, self.keywords, self.path = tool_apps, keywords, None
+        self.journal = subprocess.Popen(["journalctl", "--user", "-f", "-n0", "-o", "cat"],
+                                        stdout=subprocess.PIPE)
+        time.sleep(0.3)
+        self.load()
+
+    def load(self):
+        names, words = self.keywords
+        source = MATCH_JS + f"""
+const tools = {json.dumps([a.lower() for a in self.tool_apps])};
+const browsers = {json.dumps(BROWSERS)};
+const names = {json.dumps(list(names))};
+const words = {json.dumps(list(words))};
+function category(w) {{
     const c = w && w.resourceClass ? String(w.resourceClass).toLowerCase() : "";
-    console.info("{MARK}" + (!c ? "unknown" : tools.some(t => c.includes(t)) ? "tool" : "other"));
+    if (!c) return "unknown";
+    if (tools.some(t => c.includes(t))) return "tool";
+    if (browsers.some(b => c.includes(b)) && matches(String(w.caption), names, words)) return "research";
+    return "other";
 }}
+function report(w) {{
+    console.info("{MARK}" + category(w));
+}}
+function watch(w) {{
+    if (w) w.captionChanged.connect(() => {{ if (w === workspace.activeWindow) report(w); }});
+}}
+workspace.windowList().forEach(watch);
+workspace.windowAdded.connect(watch);
 workspace.windowActivated.connect(report);
 report(workspace.activeWindow);
 """
-        self.journal = subprocess.Popen(["journalctl", "--user", "-f", "-n0", "-o", "cat"],
-                                        stdout=subprocess.PIPE)
+        if self.path:
+            os.unlink(self.path)
         with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False) as f:
             f.write(source)
         self.path = f.name
-        time.sleep(0.3)
         self.kwin("unloadScript", SCRIPT_NAME)
         self.kwin("loadScript", self.path, SCRIPT_NAME)
         self.kwin("start")
@@ -144,19 +176,24 @@ report(workspace.activeWindow);
             if MARK in line:
                 self.category = line.split(MARK)[1].strip()
 
+    def update(self, keywords):
+        if keywords != self.keywords:
+            self.keywords = keywords
+            self.load()
+
     def close(self):
         self.kwin("unloadScript", SCRIPT_NAME)
         self.journal.terminate()
         os.unlink(self.path)
 
 
-def record(activity_file, tool_apps, on_tick=lambda: None, seconds=None):
+def record(activity_file, tool_apps, on_tick=lambda: None, seconds=None, keywords=lambda: ((), ())):
     """Append one line per stretch of unchanged state until interrupted."""
     def stop(*_):
         raise KeyboardInterrupt
 
     signal.signal(signal.SIGTERM, stop)
-    idle, front = IdleWatcher(), FrontWatcher(tool_apps)
+    idle, front = IdleWatcher(), FrontWatcher(tool_apps, keywords())
     mice = {}
     open_mice(mice)
     print(f"Recording with {len(mice)} mouse device(s). Ctrl+C to stop.")
@@ -202,6 +239,7 @@ def record(activity_file, tool_apps, on_tick=lambda: None, seconds=None):
             if now - last_tick >= 30:
                 last_tick = now
                 open_mice(mice)  # a mouse that woke up or was plugged back in
+                front.update(keywords())
                 on_tick()
     except KeyboardInterrupt:
         pass
