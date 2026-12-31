@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 import io
 import json
+import os
+import tempfile
 import threading
 import time
 import unittest
@@ -10,6 +12,7 @@ from unittest import mock
 from urllib.parse import parse_qs, urlsplit
 
 import core
+import editor
 import logs
 import signin
 from pii import redact
@@ -120,6 +123,23 @@ class SignInTest(unittest.TestCase):
 
         with mock.patch("urllib.request.urlopen", urlopen), mock.patch("builtins.print"):
             self.assertEqual(signin.sign_in("https://verum.test", browser), "made-up")
+
+
+class EditorConfigTest(unittest.TestCase):
+    def test_other_settings_and_a_private_copy_are_kept(self):
+        with tempfile.TemporaryDirectory() as home, mock.patch.dict(os.environ, {"WAKATIME_HOME": home}):
+            path = editor.config_path()
+            path.write_text("[settings]\napi_key = old\nexclude = secret%project\n")
+            self.assertEqual(editor.current_url(), "https://api.wakatime.com/api/v1")
+
+            editor.write_config("https://verum.test", "new")
+
+            self.assertEqual(editor.current_url(), "https://verum.test/api/hackatime/v1")
+            self.assertEqual(editor.read().get("settings", "exclude"), "secret%project")
+            backup = path.with_name(".wakatime.cfg.bak")
+            self.assertIn("old", backup.read_text())
+            self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+            self.assertEqual(backup.stat().st_mode & 0o777, 0o600)
 
 
 if __name__ == "__main__":

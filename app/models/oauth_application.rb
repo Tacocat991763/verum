@@ -7,12 +7,14 @@ class OauthApplication < Doorkeeper::Application
   # The desktop recorder: a public client, so it proves itself with PKCE and
   # receives the code on the computer it runs on.
   RECORDER_UID = "verum-recorder"
+  # "api_keys" is asked for separately, only to set up editor tracking.
+  RECORDER_SCOPES = "recorder api_keys"
 
   def self.ensure_recorder!
     find_or_create_by!(uid: RECORDER_UID) do |app|
       app.name = "Verum Recorder"
       app.redirect_uri = "http://127.0.0.1/callback" # any port is accepted
-      app.scopes = "recorder"
+      app.scopes = RECORDER_SCOPES
       app.confidential = false
       app.verified = true
       app.redirect_to_hca_login = true

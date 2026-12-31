@@ -18,7 +18,7 @@ def challenge(verifier):
     return base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip("=")
 
 
-def sign_in(server, open_browser=webbrowser.open):
+def sign_in(server, open_browser=webbrowser.open, scope="recorder"):
     """Returns an access token for `server`, or raises ValueError."""
     state, verifier = secrets.token_urlsafe(24), secrets.token_urlsafe(48)
     answer = {}
@@ -44,7 +44,7 @@ def sign_in(server, open_browser=webbrowser.open):
         redirect = f"http://127.0.0.1:{listener.server_port}/callback"
         address = f"{server}/oauth/authorize?" + urlencode({
             "client_id": CLIENT_ID, "redirect_uri": redirect, "response_type": "code",
-            "scope": "recorder", "state": state,
+            "scope": scope, "state": state,
             "code_challenge": challenge(verifier), "code_challenge_method": "S256"})
         print(f"Sign in with Hack Club in your browser. If it does not open, visit:\n  {address}")
         open_browser(address)
@@ -60,3 +60,16 @@ def sign_in(server, open_browser=webbrowser.open):
         "redirect_uri": redirect, "code_verifier": verifier}).encode())
     with urllib.request.urlopen(request, timeout=30) as response:
         return json.load(response)["access_token"]
+
+
+def editor_key(server, open_browser=webbrowser.open):
+    """A key for editor plugins, after its own approval. The token used to fetch it is thrown away."""
+    token = sign_in(server, open_browser, scope="api_keys")
+    request = urllib.request.Request(f"{server}/api/v1/authenticated/api_keys",
+                                     headers={"Authorization": f"Bearer {token}"})
+    with urllib.request.urlopen(request, timeout=30) as response:
+        key = json.load(response)["token"]
+    revoke = urllib.request.Request(f"{server}/oauth/revoke",
+                                    urlencode({"client_id": CLIENT_ID, "token": token}).encode())
+    with urllib.request.urlopen(revoke, timeout=30):
+        return key

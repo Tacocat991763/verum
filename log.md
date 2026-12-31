@@ -42,3 +42,9 @@ Recorder tab and a Dashboard tab (the website, which cannot call the recorder). 
 needs WebKit's DMA-BUF renderer off. Tried with made-up data, not with a real sign-in.
 
 Next: sign in and submit real work from the app, then package it as one file.
+
+Added "Track my editor": after its own approval the app writes ~/.wakatime.cfg and
+installs the WakaTime extension in VS Code, using Hackatime's existing key endpoint.
+Extension installed on GamingPC. Not deployed; no editor time received yet.
+
+Next: deploy, press the button, edit a file and check it arrives.

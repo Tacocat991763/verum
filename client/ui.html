@@ -99,6 +99,10 @@
       <button id="open-submit">Submit time</button>
       <button id="timeline">Timeline</button>
     </div>
+    <div class="card" id="editor-card" style="margin-top:12px">
+      <button class="wide" id="editor"></button>
+      <p class="note center">Counts code you write yourself in VS Code. It installs the WakaTime extension, which sends file paths, project names and languages to Verum.</p>
+    </div>
     <p style="text-align:center;margin-top:10px"><button class="quiet" id="again">Sign in again</button></p>
   </section>
 
@@ -180,6 +184,9 @@
       $("status").className = state.recording ? "status live" : "status";
       $("status-text").textContent = state.recording ? `Recording for ${state.minutes} min` : "Not recording";
       $("total").textContent = state.total;
+      $("editor-card").hidden = state.editor === "none";
+      $("editor").disabled = state.editor === "adding";
+      $("editor").textContent = { on: "Editor tracking is on · set up again", adding: "Setting up… check your browser", off: "Track my editor" }[state.editor] ?? "";
       if (payload) footer(!$("confirm").hidden);
     },
     submit(next) {
@@ -210,6 +217,7 @@
   act("connect", () => send("connect"));
   act("again", () => send("connect"));
   act("timeline", () => send("timeline"));
+  act("editor", () => send("editor"));
   act("open-submit", () => { leftOut = new Set(); $("repo").value = ""; send("submit"); });
   act("back", () => views.home());
   act("upload", () => footer(true));
