@@ -48,3 +48,6 @@ installs the WakaTime extension in VS Code, using Hackatime's existing key endpo
 Extension installed on GamingPC. Not deployed; no editor time received yet.
 
 Next: deploy, press the button, edit a file and check it arrives.
+
+First real recording showed two problems, both fixed: long replies read without scrolling
+counted nothing, and sub-folders became separate projects. Not deployed yet.

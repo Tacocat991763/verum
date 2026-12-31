@@ -3,7 +3,6 @@
 class AiBlock < ApplicationRecord
   READ_WPM = 100 # deliberately slow, so careful readers are not punished
   TYPE_WPM = 20
-  SHORT_REPLY_WORDS = 150 # fits on screen, so no scrolling is expected
   MAX_RESPOND_SECONDS = 600
 
   FLOATS = %w[replied_at next_at tool_s typing_s].freeze
@@ -46,12 +45,12 @@ class AiBlock < ApplicationRecord
     tool = metrics["tool_s"].clamp(0, gap)
     typing = metrics["typing_s"].clamp(0, tool)
     respond = [ typing, MAX_RESPOND_SECONDS ].min
-    evidence = metrics["scrolled"] || metrics["reply_words"] <= SHORT_REPLY_WORDS
-    read = evidence ? [ tool - typing, metrics["reply_words"] * 60.0 / READ_WPM ].min : 0
+    # tool_s only holds time with signs of you, so it needs no further proof of reading.
+    read = [ tool - typing, metrics["reply_words"] * 60.0 / READ_WPM ].min
 
     return [ respond.to_f, "AI: reply does not show engagement, so only replying counts." ] if verdict == "not_engaged"
 
-    why = evidence ? "Reading and replying." : "Long reply, no scrolling, so only replying counts."
+    why = "Reading and replying."
     why += " Provisional." if verdict == "unrated"
     why += " Waiting for rating." if verdict == "waiting"
     why += " AI was unsure." if verdict == "unsure"

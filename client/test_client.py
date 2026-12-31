@@ -2,6 +2,7 @@
 import io
 import json
 import os
+import subprocess
 import tempfile
 import threading
 import time
@@ -48,9 +49,10 @@ class Rules(unittest.TestCase):
         block = core.make_block(self.e, segments(self.e))
         self.assertEqual(core.count(block)[0], 360)  # 600 words at 100 wpm, not 900 s
 
-    def test_long_reply_without_scrolling_gets_no_reading(self):
-        block = core.make_block(self.e, segments(self.e, scroll=False))
-        self.assertEqual(core.count(block)[0], 0)
+    def test_reading_without_scrolling_counts_while_you_are_there(self):
+        here = [{**s, "active": True} for s in segments(self.e, scroll=False)]
+        block = core.make_block(self.e, here)
+        self.assertEqual(core.count(block)[0], 360)
 
     def test_afk_in_the_tool_is_not_reading(self):
         start, end = self.e.replied_at, self.e.next_at
@@ -81,6 +83,17 @@ class Rules(unittest.TestCase):
         for secret in ("a@b.co", "sam", "hunter22", "sk-abc", "4567"):
             self.assertNotIn(secret, text)
         self.assertEqual(n, 5)
+
+
+class ProjectName(unittest.TestCase):
+    def test_folders_of_one_repository_are_one_project(self):
+        with tempfile.TemporaryDirectory() as root:
+            repo = os.path.join(root, "game")
+            os.makedirs(os.path.join(repo, "client"))
+            subprocess.run(["git", "init", "-q", repo], check=True)
+            self.assertEqual(core.project_name(os.path.join(repo, "client")), "game")
+            self.assertEqual(core.project_name(repo), "game")
+            self.assertEqual(core.project_name(os.path.join(root, "loose", "notes")), "notes")
 
 
 class SharedHashes(unittest.TestCase):

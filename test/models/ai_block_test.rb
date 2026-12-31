@@ -14,12 +14,13 @@ class AiBlockTest < ActiveSupport::TestCase
     assert_equal "0cbbe8ecd280f319a153b7aef5580a7ea72fe8d539f5ca189c86c247046c8abe", AiBlock.fingerprint(metrics)
   end
 
-  test "reading needs evidence and is capped by reply length" do
+  test "reading counts while attended, capped by reply length" do
     metrics = { "measured" => true, "replied_at" => 0.0, "next_at" => 900.0, "tool_s" => 800.0,
                 "typing_s" => 0.0, "scrolled" => true, "reply_words" => 200 }
 
     assert_equal 120, AiBlock.count(metrics, "engaged").first
-    assert_equal 0, AiBlock.count(metrics.merge("scrolled" => false), "engaged").first
+    assert_equal 120, AiBlock.count(metrics.merge("scrolled" => false), "engaged").first
+    assert_equal 0, AiBlock.count(metrics.merge("tool_s" => 0.0), "engaged").first
     assert_equal 0, AiBlock.count(metrics, "not_engaged").first
     assert_equal 0, AiBlock.count(metrics.merge("measured" => false), "engaged").first
   end

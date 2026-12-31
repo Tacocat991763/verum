@@ -1,13 +1,14 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Turn exchanges and activity into blocks, count them and fingerprint them."""
 import hashlib
+import subprocess
+from functools import lru_cache
 from pathlib import Path
 
 from pii import redact
 
 READ_WPM = 100  # deliberately slow, so careful readers are not punished
 TYPE_WPM = 20
-SHORT_REPLY_WORDS = 150  # fits on screen, so no scrolling is expected
 MAX_RESPOND_SECONDS = 600
 THINKING_GAP_SECONDS = 30  # a pause this short, without leaving the tool, is still work
 METRICS = ("id", "project", "replied_at", "next_at", "reply_words", "next_words",
@@ -22,6 +23,18 @@ def digest(parts):
 def text_digest(text):
     history = [part for pair in text["history"] for part in pair]
     return digest([*history, text["prompt"], text["reply"], text["next_prompt"]])
+
+
+@lru_cache(maxsize=256)
+def project_name(cwd):
+    """The repository's name, so its sub-folders and worktrees are one project."""
+    try:
+        common = Path(subprocess.run(
+            ["git", "-C", cwd, "rev-parse", "--path-format=absolute", "--git-common-dir"],
+            capture_output=True, text=True, check=True).stdout.strip())
+    except (subprocess.CalledProcessError, OSError):
+        return Path(cwd).name
+    return common.parent.name if common.name == ".git" else Path(cwd).name
 
 
 def measure(segments, start, end):
@@ -55,7 +68,7 @@ def make_block(exchange, segments, extra_words=()):
     }
     return {
         "id": exchange.id,
-        "project": clean(Path(exchange.cwd).name),
+        "project": clean(project_name(exchange.cwd)),
         "cwd": exchange.cwd,  # stays on this computer
         "replied_at": round(float(exchange.replied_at), 1),
         "next_at": round(float(exchange.next_at), 1),
@@ -87,11 +100,11 @@ def count(block, verdict="unrated"):
     tool = min(max(block["tool_s"], 0), gap)
     typing = min(max(block["typing_s"], 0), tool)
     respond = min(typing, MAX_RESPOND_SECONDS)
-    evidence = block["scrolled"] or block["reply_words"] <= SHORT_REPLY_WORDS
-    read = min(tool - typing, read_cap) if evidence else 0.0
+    # tool_s only holds time with signs of you, so it needs no further proof of reading.
+    read = min(tool - typing, read_cap)
     if verdict == "not_engaged":
         return respond, "AI: reply does not show engagement, so only replying counts."
-    why = "Reading and replying." if evidence else "Long reply, no scrolling, so only replying counts."
+    why = "Reading and replying."
     if verdict in ("unrated", "unsure"):
         why += " Provisional." if verdict == "unrated" else " AI was unsure."
     return read + respond, why
