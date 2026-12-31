@@ -64,7 +64,7 @@ class UserTest < ActiveSupport::TestCase
   test "theme metadata falls back to default for unknown themes" do
     metadata = User.theme_metadata("not-a-real-theme")
 
-    assert_equal "neon", metadata[:value]
+    assert_equal "verum", metadata[:value]
   end
 
   test "database rejects usernames that differ only by case" do

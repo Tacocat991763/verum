@@ -35,12 +35,14 @@ main {
 }
 
 html[data-theme="catppuccin_iced_latte"] .settings-image-outline,
+html[data-theme="verum"] .settings-image-outline,
 html[data-theme="github_light"] .settings-image-outline,
 html[data-theme="rose_pine_dawn"] .settings-image-outline {
   outline-color: rgba(0, 0, 0, 0.1);
 }
 
 html[data-theme="catppuccin_iced_latte"] .avatar-image-outline,
+html[data-theme="verum"] .avatar-image-outline,
 html[data-theme="github_light"] .avatar-image-outline,
 html[data-theme="rose_pine_dawn"] .avatar-image-outline {
   outline-color: rgba(0, 0, 0, 0.1);
@@ -295,6 +297,42 @@ html[data-theme="github_light"] {
   --color-danger: #d73a49;
 }
 
+/* The look of the Verum website. */
+html[data-theme="verum"] {
+  --app-color-scheme: light;
+  --color-on-primary: #ffffff;
+  --color-input: #ffffff;
+  --color-darker: #dcefff;
+  --color-dark: #eef7ff;
+  --color-darkless: #ffffff;
+  --color-red: #c0392b;
+  --color-orange: #a35a00;
+  --color-yellow: #a35a00;
+  --color-green: #007c7c;
+  --color-cyan: #007c7c;
+  --color-blue: #3d6bff;
+  --color-purple: #6a4fd0;
+  --color-primary: #10213f;
+  --color-secondary: #4d5f7f;
+  --color-muted: #4d5f7f;
+  --color-text-muted: #4d5f7f;
+  --color-surface: #ffffff;
+  --color-surface-100: #f5faff;
+  --color-surface-200: #dbe6f5;
+  --color-surface-300: #b9cbe6;
+  --color-surface-content: #10213f;
+  --color-info: #3d6bff;
+  --color-success: #007c7c;
+  --color-warning: #a35a00;
+  --color-danger: #c0392b;
+}
+
+html[data-theme="verum"] body {
+  font-family: system-ui, sans-serif;
+  background: linear-gradient(180deg, #dcefff, #eef7ff 40rem, #fff8ee) fixed;
+  min-height: 100vh;
+}
+
 html[data-theme="nord"] {
   --app-color-scheme: dark;
   --color-on-primary: #2e3440;
@@ -428,6 +466,7 @@ html[data-theme="amoled"] {
 }
 
 html[data-theme="catppuccin_iced_latte"],
+html[data-theme="verum"],
 html[data-theme="github_light"],
 html[data-theme="rose_pine_dawn"] {
   --settings-border-color: color-mix(in srgb, var(--color-surface-content) 18%, transparent);
@@ -514,6 +553,7 @@ html[data-theme="rose_pine_dawn"] {
 
 html[data-theme="catppuccin_iced_latte"]
   .lc-tooltip-container[data-variant="default"],
+html[data-theme="verum"] .lc-tooltip-container[data-variant="default"],
 html[data-theme="github_light"] .lc-tooltip-container[data-variant="default"],
 html[data-theme="rose_pine_dawn"]
   .lc-tooltip-container[data-variant="default"] {

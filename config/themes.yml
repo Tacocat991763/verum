@@ -1,4 +1,25 @@
 ---
+- value: verum
+  label: Verum
+  description: Morning sky, navy ink and teal.
+  color_scheme: light
+  theme_color: "#dcefff"
+  preview:
+    darker: "#dcefff"
+    dark: "#eef7ff"
+    darkless: "#ffffff"
+    primary: "#10213f"
+    content: "#10213f"
+    info: "#3d6bff"
+    success: "#007c7c"
+    warning: "#a35a00"
+  docs:
+    muted: "#eef7ff"
+    muted_foreground: "#4d5f7f"
+    border: "#dbe6f5"
+    accent_foreground: "#ffffff"
+    code_background: "#ffffff"
+
 - value: standard
   label: Classic
   description: Current Hackatime look.

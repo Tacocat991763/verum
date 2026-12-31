@@ -78,6 +78,7 @@ class User < ApplicationRecord
   }.freeze
 
   enum :theme, {
+    verum: 12,
     standard: 0,
     midnight: 11,
     neon: 1,

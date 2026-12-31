@@ -29,7 +29,9 @@
 
 <svelte:head><title>{page_title}</title></svelte:head>
 
-<h1 class="text-3xl font-bold text-surface-content mb-2">AI time</h1>
+<h1 class="text-4xl font-extrabold tracking-tight text-surface-content mb-2">
+  AI time
+</h1>
 <p class="text-muted mb-6">
   Time with AI tools beside code you wrote yourself. Overlapping moments count
   once in the total.
@@ -37,7 +39,9 @@
 
 <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
   {#each periods as period (period.label)}
-    <div class="bg-surface border border-surface-200 rounded-lg p-5">
+    <div
+      class="bg-surface/75 border border-white rounded-3xl p-7 shadow-xl shadow-blue/10"
+    >
       <h2 class="text-muted text-sm">{period.label}</h2>
       <p class="text-2xl font-bold text-surface-content">
         {hours(period.total_seconds)}

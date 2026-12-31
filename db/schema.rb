@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_31_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_31_000002) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -787,7 +787,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_000001) do
     t.datetime "slack_synced_at"
     t.string "slack_uid"
     t.string "slack_username"
-    t.integer "theme", default: 8, null: false
+    t.integer "theme", default: 12, null: false
     t.string "timezone", default: "UTC", null: false
     t.integer "trust_level", default: 0, null: false
     t.datetime "updated_at", null: false
@@ -837,11 +837,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_000001) do
     t.index ["user_id"], name: "index_wakatime_mirrors_on_user_id"
   end
 
-  add_foreign_key "ai_blocks", "users"
-  add_foreign_key "ai_fingerprints", "users"
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "admin_api_keys", "users"
+  add_foreign_key "ai_blocks", "users"
+  add_foreign_key "ai_fingerprints", "users"
   add_foreign_key "api_keys", "oauth_applications", on_delete: :cascade
   add_foreign_key "api_keys", "users"
   add_foreign_key "commits", "repositories"
