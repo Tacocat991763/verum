@@ -4,6 +4,21 @@ class OauthApplication < Doorkeeper::Application
   # Only staff can add these to an app.
   STAFF_SCOPES = [ ADMIN_SCOPE, API_KEYS_SCOPE ].freeze
 
+  # The desktop recorder: a public client, so it proves itself with PKCE and
+  # receives the code on the computer it runs on.
+  RECORDER_UID = "verum-recorder"
+
+  def self.ensure_recorder!
+    find_or_create_by!(uid: RECORDER_UID) do |app|
+      app.name = "Verum Recorder"
+      app.redirect_uri = "http://127.0.0.1/callback" # any port is accepted
+      app.scopes = "recorder"
+      app.confidential = false
+      app.verified = true
+      app.redirect_to_hca_login = true
+    end
+  end
+
   belongs_to :owner, polymorphic: true, optional: true
   # Without this, api_keys.delete_all would turn them into the users' own keys.
   has_many :api_keys, dependent: :delete_all

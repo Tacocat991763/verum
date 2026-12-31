@@ -4,7 +4,7 @@ RSpec.describe 'Api::V1::Ai', type: :request do
   path '/api/v1/ai/fingerprints' do
     post('Record block fingerprints') do
       tags 'AI time'
-      description 'Sent by the Verum recorder while it records. Takes a user API key as a Bearer token.'
+      description 'Sent by the Verum recorder while it records. Takes an OAuth token with the recorder scope, or a user API key, as a Bearer token.'
       security [ { Bearer: [] } ]
       consumes 'application/json'
       parameter name: :body, in: :body, schema: {

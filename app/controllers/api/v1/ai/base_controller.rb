@@ -1,4 +1,5 @@
-# Endpoints for the Verum recorder, signed in with the user's API key.
+# Endpoints for the Verum recorder. It signs in with OAuth and the "recorder"
+# scope; a user's API key works too.
 class Api::V1::Ai::BaseController < ActionController::API
   include UserApiAuthentication
 
@@ -16,7 +17,7 @@ class Api::V1::Ai::BaseController < ActionController::API
   end
 
   def authenticate_user!
-    @current_user = api_user_from_credentials
+    @current_user = api_user_from_credentials(oauth_scopes: [ :recorder ])
     render json: { error: "Unauthorized" }, status: :unauthorized if @current_user.nil? || @current_user.pending_deletion?
   end
 end

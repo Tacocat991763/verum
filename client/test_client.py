@@ -1,10 +1,17 @@
 # SPDX-License-Identifier: AGPL-3.0-only
+import io
 import json
+import threading
 import time
 import unittest
+import urllib.error
+import urllib.request
+from unittest import mock
+from urllib.parse import parse_qs, urlsplit
 
 import core
 import logs
+import signin
 from pii import redact
 
 
@@ -82,6 +89,37 @@ class SharedHashes(unittest.TestCase):
                  "typing_s": 0.0, "scrolled": False, "text_hash": core.text_digest(text)}
         self.assertEqual(core.text_digest(text), "07bc3d6e3a2aef5bb1fe0d9da5c1dcdec8ef116143b2e61a2f79775795df27ea")
         self.assertEqual(core.fingerprint(block), "0cbbe8ecd280f319a153b7aef5580a7ea72fe8d539f5ca189c86c247046c8abe")
+
+
+class SignInTest(unittest.TestCase):
+    def test_only_the_matching_answer_is_exchanged(self):
+        real = urllib.request.urlopen
+        sent = {}
+
+        def browser(address):
+            query = {k: v[0] for k, v in parse_qs(urlsplit(address).query).items()}
+
+            def answer():
+                try:
+                    real(f"{query['redirect_uri']}?code=wrong&state=someone-else", timeout=5)
+                except urllib.error.HTTPError:
+                    pass
+                real(f"{query['redirect_uri']}?code=right&state={query['state']}", timeout=5)
+
+            sent["challenge"] = query["code_challenge"]
+            threading.Thread(target=answer).start()
+
+        def token(request, timeout):
+            form = {k: v[0] for k, v in parse_qs(request.data.decode()).items()}
+            self.assertEqual(form["code"], "right")
+            self.assertEqual(signin.challenge(form["code_verifier"]), sent["challenge"])
+            return io.BytesIO(b'{"access_token": "made-up"}')
+
+        def urlopen(target, timeout):
+            return token(target, timeout) if isinstance(target, urllib.request.Request) else real(target, timeout=timeout)
+
+        with mock.patch("urllib.request.urlopen", urlopen), mock.patch("builtins.print"):
+            self.assertEqual(signin.sign_in("https://verum.test", browser), "made-up")
 
 
 if __name__ == "__main__":

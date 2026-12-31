@@ -26,3 +26,8 @@ first, big one decides), and the text is encrypted and deleted after rating or 7
 Also stopped upload text going into request logs. Not deployed yet.
 
 Next: deploy, then test small models on exchanges judged by hand.
+
+The recorder now connects with Hack Club sign-in in the browser (OAuth with PKCE), no
+token to paste. Not deployed. Not yet clicked through by hand.
+
+Next: try the sign-in by hand, deploy, then the desktop window.

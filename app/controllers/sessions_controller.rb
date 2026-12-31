@@ -33,7 +33,9 @@ class SessionsController < ApplicationController
       session[:return_data] = preserved_return_data if preserved_return_data
       notice = "Successfully signed in with Hack Club Auth! Welcome!"
 
-      if @user.previously_new_record?
+      # Someone signing up from the recorder goes back to approve it, not to setup.
+      authorizing = session[:return_data]&.dig("url").to_s.start_with?("/oauth/authorize?")
+      if @user.previously_new_record? && !authorizing
         redirect_to setup_path, notice: notice
       elsif session[:return_data]&.dig("url").present?
         redirect_to session[:return_data].delete("url"), notice: notice

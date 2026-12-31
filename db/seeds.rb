@@ -116,6 +116,8 @@ else
   puts "Skipping development seed data in #{Rails.env} environment"
 end
 
+OauthApplication.ensure_recorder!
+
 # Use the test user if we have one, otherwise fall back to User ID 1 (for other envs or if test user logic changes)
 app_owner = test_user || User.find_by(id: 1)
 

@@ -175,7 +175,8 @@ def submit(settings, args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
-    sub.add_parser("connect", help="save your server address and token").add_argument("server")
+    c = sub.add_parser("connect", help="sign in with Hack Club in your browser")
+    c.add_argument("server", nargs="?", default="https://verum.screaminbanana.hackclub.app")
     sub.add_parser("record", help="record activity until Ctrl+C")
     sub.add_parser("timeline", help="write the local timeline page").add_argument("--days", type=int, default=7)
     s = sub.add_parser("submit", help="preview, then upload one project")
@@ -188,12 +189,19 @@ def main():
     DATA.mkdir(parents=True, exist_ok=True)
     settings = config()
     if args.command == "connect":
-        import getpass
-        token = getpass.getpass("Paste your token (it stays hidden): ").strip()
+        import signin
+        server = args.server.rstrip("/")
+        parts = urlsplit(server)
+        if parts.scheme != "https" and parts.hostname not in ("127.0.0.1", "localhost", "::1"):
+            sys.exit("Refusing to sign in over unencrypted HTTP to another computer.")
+        try:
+            token = signin.sign_in(server)
+        except (ValueError, OSError) as error:
+            sys.exit(f"Not connected: {error}")
         path = DATA / "config.json"
         saved = json.loads(path.read_text()) if path.exists() else {}
         path.touch(mode=0o600)
-        path.write_text(json.dumps({**saved, "server": args.server.rstrip("/"), "token": token}, indent=2))
+        path.write_text(json.dumps({**saved, "server": server, "token": token}, indent=2))
         print(f"Saved in {path}")
     elif args.command == "timeline":
         page, seconds, count = write_timeline(settings, args.days)

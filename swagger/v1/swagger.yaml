@@ -1220,8 +1220,8 @@ paths:
       summary: Record block fingerprints
       tags:
       - AI time
-      description: Sent by the Verum recorder while it records. Takes a user API key
-        as a Bearer token.
+      description: Sent by the Verum recorder while it records. Takes an OAuth token
+        with the recorder scope, or a user API key, as a Bearer token.
       security:
       - Bearer: []
       parameters: []
