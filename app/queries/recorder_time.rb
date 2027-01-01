@@ -47,21 +47,40 @@ class RecorderTime
     added(grouped.values.flatten(1), scope).round
   end
 
+  # Splits totals that already include recorder time: { project => AI seconds }.
+  # AI is the editor's "ai coding" time plus the AI blocks, once where they
+  # overlap. Whatever is left of a total is human time.
+  def ai_by_project(totals)
+    scope = @user.heartbeats
+    scope = scope.where(time: @range) if @range
+    editor = scope.project_time_breakdown(totals.keys)
+    blocks = block_spans
+
+    totals.to_h do |project, total|
+      extra = added(blocks.fetch(project, []), @user.heartbeats.where(project: project, category: "ai coding"))
+      [ project, [ (editor.dig(project, :ai).to_f + extra).round, total ].min ]
+    end
+  end
+
   private
+
+  def block_spans
+    @block_spans ||= begin
+      blocks = @user.ai_blocks.where.not(project: @without).where("seconds > 0")
+      blocks = blocks.where(next_at: @range) if @range
+      blocks.select(:id, :project, :next_at, :seconds, :attended)
+        .flat_map { |block| block.spans.map { |span| [ block.project, span ] } }
+        .group_by(&:first).transform_values { |list| list.map(&:last) }
+    end
+  end
 
   def spans
     @spans ||= begin
-      blocks = @user.ai_blocks.where.not(project: @without).where("seconds > 0")
       hands = RecorderSpan.where(user_id: @user.id).where.not(project: @without)
-      if @range
-        blocks = blocks.where(next_at: @range)
-        hands = hands.where(ended_at: @range)
-      end
-      block_rows = blocks.select(:id, :project, :next_at, :seconds, :attended)
-        .flat_map { |block| block.spans.map { |span| [ block.project, span ] } }
-      rows = block_rows +
-        hands.pluck(:project, :started_at, :ended_at).map { |project, start, finish| [ project, [ start, finish ] ] }
+      hands = hands.where(ended_at: @range) if @range
+      rows = hands.pluck(:project, :started_at, :ended_at).map { |project, start, finish| [ project, [ start, finish ] ] }
       rows.group_by(&:first).transform_values { |list| list.map(&:last) }
+        .merge(block_spans) { |_, own, blocks| blocks + own }
     end
   end
 

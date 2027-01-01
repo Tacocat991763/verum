@@ -85,6 +85,10 @@
       </p>
     </div>
 
+    <p class="text-sm tabular-nums text-surface-content/70">
+      Human {project.human_time_label} · AI {project.ai_time_label}
+    </p>
+
     {#if project.repository?.description}
       <p
         class="line-clamp-2 text-sm leading-relaxed text-surface-content/70 text-pretty"

@@ -133,6 +133,8 @@ export type ActivityGraphData = {
 export type ProjectStats = {
   total_time: number;
   total_time_label: string;
+  human_time_label: string;
+  ai_time_label: string;
   file_count: number;
   language_stats: Record<string, number>;
   language_colors: Record<string, string>;

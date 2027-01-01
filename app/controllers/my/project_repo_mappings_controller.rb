@@ -189,8 +189,7 @@ class My::ProjectRepoMappingsController < InertiaController
 
   # Human and AI time together: what the recorder saw is added to editor time.
   def with_recorder_time(durations)
-    range = RecorderTime.range_for(selected_interval, params[:from], params[:to])
-    added = RecorderTime.new(current_user, range: range).by_project
+    added = recorder_time.by_project
     durations.merge(added) { |_, editor, recorder| editor + recorder }
   end
 
@@ -214,7 +213,18 @@ class My::ProjectRepoMappingsController < InertiaController
     }
   end
 
+  def recorder_time
+    RecorderTime.new(current_user, range: RecorderTime.range_for(selected_interval, params[:from], params[:to]))
+  end
+
+  def split_labels(total, ai)
+    { human_time_label: format_duration(total - ai), ai_time_label: format_duration(ai) }
+  end
+
   def build_projects_payload(projects)
+    ai = recorder_time.ai_by_project(projects.to_h { |p| [ p[:project_key], p[:duration_seconds] ] })
+    projects.each { |p| p.merge!(split_labels(p[:duration_seconds], ai.fetch(p[:project_key]))) }
+
     max_duration = projects.map { |project| project[:duration_seconds].to_f }.max || 1.0
     projects.each { |p| p[:duration_percent] = ((p[:duration_seconds].to_f / max_duration) * 100).round(1) }
     total_time = projects.sum { |p| p[:duration_seconds] }
@@ -260,10 +270,11 @@ class My::ProjectRepoMappingsController < InertiaController
       .filter_by_time_range(selected_interval, params[:from], params[:to])
 
     stats = ProjectStatsService.new(hb).call
-    range = RecorderTime.range_for(selected_interval, params[:from], params[:to])
-    added = RecorderTime.new(current_user, range: range).by_project(only: [ project_name ])
-    stats[:total_time] += added.fetch(project_name, 0)
+    recorder = recorder_time
+    stats[:total_time] += recorder.by_project(only: [ project_name ]).fetch(project_name, 0)
+    ai = recorder.ai_by_project(project_name => stats[:total_time].round).fetch(project_name)
     stats.merge(
+      **split_labels(stats[:total_time].round, ai),
       total_time_label: format_duration(stats[:total_time]),
       activity_graph: project_activity_graph(project_name)
     )

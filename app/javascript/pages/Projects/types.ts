@@ -4,6 +4,8 @@ export type ProjectCard = {
   project_key?: string | null;
   url_safe: boolean;
   duration_label: string;
+  human_time_label: string;
+  ai_time_label: string;
   repo_url?: string | null;
   repository?: {
     homepage?: string | null;

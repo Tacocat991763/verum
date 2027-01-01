@@ -37,6 +37,19 @@ class RecorderTimeTest < ActiveSupport::TestCase
     assert_empty RecorderTime.new(@user, without: [ "game" ]).by_project
   end
 
+  test "splits a total into AI time and the rest, once where they overlap" do
+    editor 0, 60, 120
+    [ 200, 260 ].each { |t| @user.heartbeats.create!(time: @start + t, project: "game", category: "ai coding", source_type: :direct_entry) }
+    @user.ai_blocks.create!(uid: "a", project: "game", next_at: @start + 340, replied_at: @start + 230,
+                            seconds: 100, measured: 100, reply_words: 1, next_words: 1, text_hash: "x", flags: [], reason: "r", scrolled: true, typing_s: 0, tool_s: 0, verdict: "read")
+
+    # AI covers 200 to 340: the editor's AI time to 260, the block from 240.
+    total = @user.heartbeats.duration_seconds + RecorderTime.new(@user).by_project.fetch("game")
+
+    assert_equal({ "game" => 140 }, RecorderTime.new(@user).ai_by_project("game" => total))
+    assert_equal({ "site" => 0 }, RecorderTime.new(@user).ai_by_project("site" => 50))
+  end
+
   test "the dashboard total is editor and recorder time together" do
     editor 0, 60, 120
     span 300, 400

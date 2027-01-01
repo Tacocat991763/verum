@@ -28,6 +28,17 @@ class ProjectsTest < ApplicationSystemTestCase
     assert_no_text "archived-project"
   end
 
+  test "shows how much of a project was human and AI time" do
+    create_project_heartbeats(@user, "split-project", started_at: 2.days.ago.noon)
+
+    visit my_projects_path
+    assert_text(/Human .+ · AI 0m/)
+
+    find('a[aria-label="View split-project"]').click
+    assert_text(/human time/i)
+    assert_text(/ai time\n/i)
+  end
+
   test "filters projects by time period" do
     create_project_heartbeats(@user, "recent-project", started_at: 2.days.ago.noon)
     create_project_heartbeats(@user, "older-project", started_at: 20.days.ago.noon)

@@ -8,6 +8,8 @@
 
   let {
     total_time_label,
+    human_time_label,
+    ai_time_label,
     file_count,
     language_stats = {},
     language_colors = {},
@@ -42,6 +44,10 @@
 <div class="space-y-6">
   <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
     <StatCard label="Total Time" value={total_time_label} highlight />
+    {#if human_time_label && ai_time_label}
+      <StatCard label="Human Time" value={human_time_label} />
+      <StatCard label="AI Time" value={ai_time_label} />
+    {/if}
     <StatCard label="Top Language" value={topKey(language_stats)} />
     <StatCard label="Top Branch" value={topKey(branch_stats)} />
     <StatCard label="Top File" value={topKey(file_stats)} />
